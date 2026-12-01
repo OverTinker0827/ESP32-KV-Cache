@@ -1,0 +1,4 @@
+tag,server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req
+p11a,keydb,mix90_P16,1,673196,1898.3,11778.4,19672.0,188,0,376,5.58
+p11a,keydb,mix90_P16,2,709785,1889.6,11091.7,17404.7,168,0,381,5.37
+p11a,keydb,mix90_P16,3,694500,1889.6,11482.8,23178.9,165,0,379,5.46

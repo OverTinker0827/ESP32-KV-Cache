@@ -1,0 +1,4 @@
+tag,server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req
+p11a,dragonfly,get_P16,1,856679,1409.1,7788.8,10325.0,129,0,364,4.25
+p11a,dragonfly,get_P16,2,866402,1392.9,7717.2,10420.9,130,0,367,4.23
+p11a,dragonfly,get_P16,3,872934,1389.7,7735.0,10159.4,138,0,367,4.21

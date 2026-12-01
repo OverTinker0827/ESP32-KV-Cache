@@ -1,0 +1,146 @@
+os_on: notrack=4 skb_defer_max=0 rps=0 eee=disabled
+## p11a kvpi6 started kvpi6 on cpus 0-3 pid 12682 20:37:31 temp=49.4'C throttled=0x0
+   kvpi6      get_P1           222121 ops/s (spread  3.2%)  p50  1193.1 p99   3667.4 us  srv 224% 10.09 us/req  cli  314%  err 0
+   kvpi6      set_P1           222156 ops/s (spread  6.5%)  p50  1174.0 p99   3633.6 us  srv 230% 10.37 us/req  cli  310%  err 0
+   kvpi6      mix90_P1         161441 ops/s (spread 15.4%)  p50  1821.0 p99   2805.1 us  srv 170% 10.54 us/req  cli  301%  err 0
+   kvpi6      get_P16         1954644 ops/s (spread  1.8%)  p50   758.6 p99   1364.2 us  srv 211%  1.08 us/req  cli  321%  err 0
+   kvpi6      set_P16         1549885 ops/s (spread  0.2%)  p50   980.4 p99   1345.4 us  srv 159%  1.03 us/req  cli  310%  err 0
+   kvpi6      mix90_P16       1982798 ops/s (spread  2.1%)  p50   751.6 p99   1299.6 us  srv 216%  1.09 us/req  cli  328%  err 0
+   kvpi6      zipf90_P16      1968837 ops/s (spread  0.8%)  p50   755.1 p99   1305.6 us  srv 196%  0.99 us/req  cli  339%  err 0
+   kvpi6      val1k_P1         122463 ops/s (spread  0.1%)  p50  1983.5 p99  10277.4 us  srv 161% 13.17 us/req  cli  304%  err 0
+   kvpi6      conn1000_P1      143834 ops/s (spread 29.5%)  p50  6311.9 p99   7183.8 us  srv 150% 10.12 us/req  cli  242%  err 0
+   kvpi6 rss 216000 KiB
+## p11a redis started redis on cpus 0-3 pid 13705 20:40:05 temp=54.3'C throttled=0x0
+   redis      get_P1           204141 ops/s (spread 29.4%)  p50  1221.0 p99   5103.2 us  srv 271% 13.32 us/req  cli  302%  err 0
+   redis      set_P1           159050 ops/s (spread  0.9%)  p50  1779.4 p99   3542.4 us  srv 248% 15.60 us/req  cli  302%  err 0
+   redis      mix90_P1         158828 ops/s (spread  2.6%)  p50  1808.4 p99   3192.6 us  srv 231% 14.57 us/req  cli  295%  err 0
+   redis      get_P16         1025960 ops/s (spread 54.9%)  p50  1492.9 p99   1833.7 us  srv 184%  1.79 us/req  cli  169%  err 0
+   redis      set_P16          737118 ops/s (spread  0.1%)  p50  2077.3 p99   2402.8 us  srv 179%  2.43 us/req  cli  107%  err 0
+   redis      mix90_P16        944846 ops/s (spread  0.3%)  p50  1622.3 p99   1960.7 us  srv 184%  1.95 us/req  cli  157%  err 0
+   redis      zipf90_P16      1609254 ops/s (spread  0.7%)  p50   912.6 p99   1730.8 us  srv 285%  1.77 us/req  cli  325%  err 0
+   redis      val1k_P1         122478 ops/s (spread  0.1%)  p50  2020.5 p99   6859.4 us  srv 223% 18.22 us/req  cli  299%  err 0
+   redis      conn1000_P1      156300 ops/s (spread  4.2%)  p50  2811.6 p99 127534.0 us  srv 239% 15.32 us/req  cli  251%  err 0
+   redis rss 55328 KiB
+## p11a valkey started valkey on cpus 0-3 pid 14737 20:42:39 temp=57.1'C throttled=0x0
+   valkey     get_P1           200005 ops/s (spread 23.2%)  p50  1462.1 p99   2305.0 us  srv 392% 19.73 us/req  cli  287%  err 0
+   valkey     set_P1           160598 ops/s (spread  1.2%)  p50  1863.6 p99   2557.5 us  srv 391% 24.27 us/req  cli  302%  err 0
+   valkey     mix90_P1         162279 ops/s (spread  3.9%)  p50  1846.4 p99   2504.9 us  srv 390% 24.28 us/req  cli  284%  err 0
+   valkey     get_P16         1626944 ops/s (spread 49.5%)  p50   933.9 p99   1299.6 us  srv 406%  2.50 us/req  cli  278%  err 0
+   valkey     set_P16          826797 ops/s (spread 44.0%)  p50  1846.4 p99   2130.8 us  srv 406%  4.89 us/req  cli  141%  err 0
+   valkey     mix90_P16       1028536 ops/s (spread  0.3%)  p50  1482.5 p99   1787.7 us  srv 407%  3.95 us/req  cli  179%  err 0
+   valkey     zipf90_P16      1064330 ops/s (spread  0.3%)  p50  1432.0 p99   1734.8 us  srv 409%  3.85 us/req  cli  195%  err 0
+   valkey     val1k_P1         122401 ops/s (spread  0.0%)  p50  2442.0 p99   2924.3 us  srv 382% 31.24 us/req  cli  289%  err 0
+   valkey     conn1000_P1      156152 ops/s (spread  2.7%)  p50  6311.9 p99   7717.2 us  srv 383% 24.53 us/req  cli  238%  err 0
+   valkey rss 50240 KiB
+## p11a dragonfly started dragonfly on cpus 0-3 pid 15774 20:45:14 temp=58.7'C throttled=0x0
+   dragonfly  get_P1           156119 ops/s (spread 10.9%)  p50  1062.9 p99  21378.3 us  srv 364% 23.30 us/req  cli  304%  err 0
+   dragonfly  set_P1           139827 ops/s (spread  0.6%)  p50  1287.6 p99  16657.2 us  srv 356% 25.49 us/req  cli  309%  err 0
+   dragonfly  mix90_P1         140610 ops/s (spread  0.9%)  p50  1281.7 p99  15722.3 us  srv 354% 25.21 us/req  cli  304%  err 0
+   dragonfly  get_P16          866402 ops/s (spread  1.9%)  p50  1392.9 p99   7735.0 us  srv 367%  4.23 us/req  cli  130%  err 0
+   dragonfly  set_P16          816081 ops/s (spread  0.9%)  p50  1458.8 p99  10788.4 us  srv 381%  4.67 us/req  cli  139%  err 0
+   dragonfly  mix90_P16        846315 ops/s (spread  0.1%)  p50  1412.3 p99   8864.7 us  srv 374%  4.42 us/req  cli  138%  err 0
+   dragonfly  zipf90_P16       859686 ops/s (spread  0.7%)  p50  1370.5 p99   8864.7 us  srv 363%  4.20 us/req  cli  143%  err 0
+   dragonfly  val1k_P1         119645 ops/s (spread  2.0%)  p50  1435.4 p99  29068.9 us  srv 371% 30.83 us/req  cli  309%  err 0
+   dragonfly  conn1000_P1      112269 ops/s (spread  1.2%)  p50  3119.7 p99  73418.5 us  srv 342% 30.43 us/req  cli  229%  err 0
+   dragonfly rss 36336 KiB
+## p11a keydb started keydb on cpus 0-3 pid 16810 20:47:48 temp=59.3'C throttled=0x0
+   keydb      get_P1            80133 ops/s (spread  7.9%)  p50  3274.8 p99  18653.9 us  srv 211% 26.77 us/req  cli  245%  err 0
+   keydb      set_P1            84191 ops/s (spread  7.6%)  p50  3126.9 p99  18060.2 us  srv 231% 27.42 us/req  cli  244%  err 0
+   keydb      mix90_P1          85924 ops/s (spread 17.8%)  p50  3048.4 p99  18914.3 us  srv 220% 26.34 us/req  cli  240%  err 0
+   keydb      get_P16          726900 ops/s (spread  1.1%)  p50  1833.7 p99  10788.4 us  srv 380%  5.23 us/req  cli  166%  err 0
+   keydb      set_P16          614242 ops/s (spread  2.2%)  p50  2236.8 p99  11040.5 us  srv 383%  6.23 us/req  cli  150%  err 0
+   keydb      mix90_P16        694500 ops/s (spread  5.4%)  p50  1889.6 p99  11482.8 us  srv 379%  5.46 us/req  cli  168%  err 0
+   keydb      zipf90_P16       780563 ops/s (spread  4.2%)  p50  1588.9 p99  11246.5 us  srv 365%  4.68 us/req  cli  214%  err 0
+   keydb      val1k_P1          68647 ops/s (spread 12.7%)  p50  3583.6 p99  19763.1 us  srv 233% 33.94 us/req  cli  236%  err 0
+   keydb      conn1000_P1       99593 ops/s (spread 15.0%)  p50  3413.9 p99 127534.0 us  srv 232% 23.50 us/req  cli  222%  err 0
+   keydb rss 99584 KiB
+## p11a garnet started garnet on cpus 0-3 pid 17848 20:50:23 temp=56.0'C throttled=0x0
+   garnet     get_P1            83897 ops/s (spread  1.5%)  p50  3625.2 p99   4816.8 us  srv 380% 45.49 us/req  cli  168%  err 0
+   garnet     set_P1            83452 ops/s (spread  0.6%)  p50  3675.8 p99   4772.5 us  srv 380% 45.58 us/req  cli  172%  err 0
+   garnet     mix90_P1          84857 ops/s (spread  2.1%)  p50  3461.5 p99   4884.0 us  srv 373% 43.85 us/req  cli  225%  err 0
+   garnet     get_P16         1136168 ops/s (spread  0.4%)  p50  1269.9 p99   2697.1 us  srv 390%  3.42 us/req  cli  207%  err 0
+   garnet     set_P16         1002229 ops/s (spread  0.7%)  p50  1445.3 p99   3343.6 us  srv 387%  3.87 us/req  cli  192%  err 0
+   garnet     mix90_P16       1114217 ops/s (spread  1.8%)  p50  1284.7 p99   3119.7 us  srv 391%  3.50 us/req  cli  214%  err 0
+   garnet     zipf90_P16      1193210 ops/s (spread  1.7%)  p50  1160.5 p99   5103.2 us  srv 390%  3.27 us/req  cli  234%  err 0
+   garnet     val1k_P1          72655 ops/s (spread  0.9%)  p50  4031.7 p99   6054.8 us  srv 368% 50.53 us/req  cli  192%  err 0
+   garnet     conn1000_P1       86434 ops/s (spread  0.5%)  p50 11509.4 p99  13942.4 us  srv 378% 43.73 us/req  cli  211%  err 0
+   garnet rss 710432 KiB
+## done 20:52:55 temp=60.4'C throttled=0x0
+## p11b garnet started garnet on cpus 0-3 pid 18955 20:52:59 temp=58.7'C throttled=0x0
+   garnet     get_P1            89086 ops/s (spread  7.3%)  p50  3421.8 p99   4663.5 us  srv 384% 43.52 us/req  cli  181%  err 0
+   garnet     set_P1            89313 ops/s (spread  1.5%)  p50  3351.3 p99   4331.1 us  srv 379% 42.57 us/req  cli  245%  err 0
+   garnet     mix90_P1          89818 ops/s (spread  1.2%)  p50  3282.4 p99   4494.2 us  srv 378% 41.99 us/req  cli  241%  err 0
+   garnet     get_P16         1173096 ops/s (spread  3.4%)  p50  1226.7 p99   2684.7 us  srv 390%  3.33 us/req  cli  220%  err 0
+   garnet     set_P16         1139119 ops/s (spread  1.6%)  p50  1258.2 p99   2917.5 us  srv 387%  3.40 us/req  cli  221%  err 0
+   garnet     mix90_P16       1159902 ops/s (spread  0.8%)  p50  1229.5 p99   2690.9 us  srv 390%  3.36 us/req  cli  221%  err 0
+   garnet     zipf90_P16      1255011 ops/s (spread  1.5%)  p50  1115.8 p99   4783.5 us  srv 391%  3.11 us/req  cli  250%  err 0
+   garnet     val1k_P1          76826 ops/s (spread  0.7%)  p50  3805.5 p99   6210.6 us  srv 371% 48.34 us/req  cli  214%  err 0
+   garnet     conn1000_P1       91493 ops/s (spread  0.5%)  p50 10788.4 p99  13129.5 us  srv 377% 41.30 us/req  cli  216%  err 0
+   garnet rss 726400 KiB
+## p11b keydb started keydb on cpus 0-3 pid 20058 20:55:34 temp=59.8'C throttled=0x0
+   keydb      get_P1           192310 ops/s (spread 23.9%)  p50  1278.8 p99   4861.5 us  srv 302% 15.72 us/req  cli  295%  err 0
+   keydb      set_P1           156313 ops/s (spread  1.2%)  p50  1833.7 p99   3684.3 us  srv 276% 17.57 us/req  cli  300%  err 0
+   keydb      mix90_P1         150733 ops/s (spread 12.6%)  p50  1929.3 p99   3550.6 us  srv 255% 17.07 us/req  cli  308%  err 0
+   keydb      get_P16          821030 ops/s (spread  0.6%)  p50  1880.9 p99   2611.2 us  srv 300%  3.67 us/req  cli  130%  err 0
+   keydb      set_P16          654095 ops/s (spread  0.8%)  p50  2299.6 p99   3840.8 us  srv 266%  4.06 us/req  cli   95%  err 0
+   keydb      mix90_P16        792244 ops/s (spread  0.6%)  p50  1947.2 p99   2747.4 us  srv 295%  3.73 us/req  cli  134%  err 0
+   keydb      zipf90_P16       942362 ops/s (spread  0.9%)  p50  1637.4 p99   2380.7 us  srv 318%  3.39 us/req  cli  169%  err 0
+   keydb      val1k_P1         121900 ops/s (spread  0.1%)  p50  2165.6 p99   6068.8 us  srv 262% 21.48 us/req  cli  305%  err 0
+   keydb      conn1000_P1      156073 ops/s (spread  9.1%)  p50  2805.1 p99 127534.0 us  srv 257% 16.37 us/req  cli  252%  err 0
+   keydb rss 101312 KiB
+## p11b dragonfly started dragonfly on cpus 0-3 pid 21098 20:58:08 temp=57.1'C throttled=0x0
+   dragonfly  get_P1           149383 ops/s (spread 11.0%)  p50  1152.5 p99  16695.7 us  srv 364% 24.39 us/req  cli  307%  err 0
+   dragonfly  set_P1           137526 ops/s (spread  0.1%)  p50  1287.6 p99  17894.0 us  srv 361% 26.26 us/req  cli  313%  err 0
+   dragonfly  mix90_P1         138123 ops/s (spread  0.6%)  p50  1275.8 p99  17688.5 us  srv 360% 25.95 us/req  cli  309%  err 0
+   dragonfly  get_P16          853433 ops/s (spread  0.7%)  p50  1415.6 p99   7575.8 us  srv 365%  4.26 us/req  cli  131%  err 0
+   dragonfly  set_P16          813222 ops/s (spread  0.6%)  p50  1486.0 p99  10042.7 us  srv 383%  4.72 us/req  cli  138%  err 0
+   dragonfly  mix90_P16        833416 ops/s (spread  1.6%)  p50  1445.3 p99   8543.0 us  srv 375%  4.51 us/req  cli  135%  err 0
+   dragonfly  zipf90_P16       852022 ops/s (spread  0.8%)  p50  1380.1 p99   9030.1 us  srv 365%  4.30 us/req  cli  139%  err 0
+   dragonfly  val1k_P1         119260 ops/s (spread  2.0%)  p50  1422.1 p99  27185.0 us  srv 372% 31.13 us/req  cli  310%  err 0
+   dragonfly  conn1000_P1      111289 ops/s (spread  2.5%)  p50  3185.2 p99  68660.3 us  srv 342% 31.01 us/req  cli  231%  err 0
+   dragonfly rss 36160 KiB
+## p11b valkey started valkey on cpus 0-3 pid 22124 21:00:42 temp=59.8'C throttled=0x0
+   valkey     get_P1           197936 ops/s (spread 26.2%)  p50  1475.7 p99   2247.1 us  srv 392% 19.80 us/req  cli  292%  err 0
+   valkey     set_P1           162498 ops/s (spread  0.1%)  p50  1846.4 p99   2476.1 us  srv 391% 24.04 us/req  cli  294%  err 0
+   valkey     mix90_P1         160001 ops/s (spread  3.4%)  p50  1872.2 p99   2545.7 us  srv 391% 24.41 us/req  cli  293%  err 0
+   valkey     get_P16         1079236 ops/s (spread 50.2%)  p50  1412.3 p99   1706.9 us  srv 410%  3.61 us/req  cli  188%  err 0
+   valkey     set_P16          815986 ops/s (spread  0.1%)  p50  1872.2 p99   2150.6 us  srv 409%  5.02 us/req  cli  136%  err 0
+   valkey     mix90_P16       1530982 ops/s (spread 50.7%)  p50   994.1 p99   1357.9 us  srv 404%  2.65 us/req  cli  274%  err 0
+   valkey     zipf90_P16      1593715 ops/s (spread  0.5%)  p50   951.4 p99   1330.0 us  srv 408%  2.56 us/req  cli  302%  err 0
+   valkey     val1k_P1         122380 ops/s (spread  0.0%)  p50  2442.0 p99   2924.3 us  srv 374% 30.56 us/req  cli  289%  err 0
+   valkey     conn1000_P1      156193 ops/s (spread  4.2%)  p50  6082.8 p99   8195.0 us  srv 388% 24.82 us/req  cli  239%  err 0
+   valkey rss 38224 KiB
+## p11b redis started redis on cpus 0-3 pid 23157 21:03:17 temp=60.9'C throttled=0x0
+   redis      get_P1           193933 ops/s (spread 28.6%)  p50  1333.1 p99   5103.2 us  srv 264% 13.61 us/req  cli  306%  err 0
+   redis      set_P1           159903 ops/s (spread  2.9%)  p50  1767.1 p99   3461.5 us  srv 249% 15.61 us/req  cli  309%  err 0
+   redis      mix90_P1         159000 ops/s (spread  2.2%)  p50  1816.8 p99   3148.7 us  srv 235% 14.76 us/req  cli  297%  err 0
+   redis      get_P16         1594979 ops/s (spread  8.8%)  p50   927.5 p99   1691.2 us  srv 271%  1.70 us/req  cli  292%  err 0
+   redis      set_P16         1028682 ops/s (spread  0.2%)  p50  1486.0 p99   1951.7 us  srv 241%  2.35 us/req  cli  202%  err 0
+   redis      mix90_P16       1438847 ops/s (spread 51.9%)  p50  1036.3 p99   1821.0 us  srv 267%  1.86 us/req  cli  275%  err 0
+   redis      zipf90_P16      1561132 ops/s (spread 56.7%)  p50   925.4 p99   1795.9 us  srv 281%  1.80 us/req  cli  303%  err 0
+   redis      val1k_P1         122484 ops/s (spread  0.0%)  p50  1997.3 p99   7200.4 us  srv 223% 18.21 us/req  cli  308%  err 0
+   redis      conn1000_P1      155336 ops/s (spread  2.6%)  p50  2904.1 p99 127534.0 us  srv 231% 14.86 us/req  cli  253%  err 0
+   redis rss 48720 KiB
+## p11b kvpi6 started kvpi6 on cpus 0-3 pid 24193 21:05:51 temp=57.1'C throttled=0x0
+   kvpi6      get_P1           201476 ops/s (spread 41.0%)  p50  1392.9 p99   3509.8 us  srv 209% 10.37 us/req  cli  304%  err 0
+   kvpi6      set_P1           160376 ops/s (spread  1.7%)  p50  1846.4 p99   2831.2 us  srv 172% 10.70 us/req  cli  301%  err 0
+   kvpi6      mix90_P1         162321 ops/s (spread  4.6%)  p50  1821.0 p99   2831.2 us  srv 167% 10.70 us/req  cli  298%  err 0
+   kvpi6      get_P16         1964803 ops/s (spread  9.7%)  p50   756.8 p99   1361.1 us  srv 212%  1.09 us/req  cli  315%  err 0
+   kvpi6      set_P16         1550163 ops/s (spread  0.1%)  p50   980.4 p99   1339.2 us  srv 155%  1.00 us/req  cli  303%  err 0
+   kvpi6      mix90_P16       1970439 ops/s (spread  1.2%)  p50   756.8 p99   1302.6 us  srv 215%  1.10 us/req  cli  329%  err 0
+   kvpi6      zipf90_P16      1984797 ops/s (spread  1.2%)  p50   751.6 p99   1278.8 us  srv 202%  1.01 us/req  cli  336%  err 0
+   kvpi6      val1k_P1         122452 ops/s (spread  0.1%)  p50  1951.7 p99  12421.3 us  srv 150% 12.24 us/req  cli  307%  err 0
+   kvpi6      conn1000_P1      116568 ops/s (spread  6.1%)  p50  6326.5 p99   6923.0 us  srv 123% 10.10 us/req  cli  237%  err 0
+   kvpi6 rss 213232 KiB
+## done 21:08:22 temp=57.6'C throttled=0x0
+os_off: notrack=0 skb_defer_max=64 rps=0
+== median of 6 runs (two passes): ops/s [server us/req] spread
+get_P1       | kvpi6    219858 [10.32]  42% | redis    199037 [13.50]  29% | valkey    198970 [19.77]  27% | dragonfly    152046 [24.14]  13% | keydb    119193 [21.69] 161% | garnet     84714 [45.07]  11%
+set_P1       | kvpi6    185481 [10.58]  41% | redis    159476 [15.61]   3% | valkey    161908 [24.08]   2% | dragonfly    138541 [25.84]   2% | keydb    121390 [22.26]  97% | garnet     86338 [43.98]   8%
+mix90_P1     | kvpi6    161881 [10.61]  19% | redis    158914 [14.67]   4% | valkey    161453 [24.34]   6% | dragonfly    139547 [25.52]   3% | keydb    111956 [21.42] 106% | garnet     87470 [43.02]   9%
+get_P16      | kvpi6   1959724 [ 1.08]  10% | redis   1530264 [ 1.73]  56% | valkey   1354412 [ 3.07]  51% | dragonfly    857375 [ 4.25]   2% | keydb    772846 [ 4.44]  14% | garnet   1149120 [ 3.39]   6%
+set_P16      | kvpi6   1549975 [ 1.02]   0% | redis    881922 [ 2.40]  40% | valkey    821075 [ 4.96]  46% | dragonfly    813728 [ 4.69]   2% | keydb    637710 [ 5.11]   7% | garnet   1063889 [ 3.66]  14%
+mix90_P16    | kvpi6   1972964 [ 1.09]   3% | redis    946462 [ 1.94]  53% | valkey   1028830 [ 3.92]  51% | dragonfly    845094 [ 4.44]   2% | keydb    748861 [ 4.55]  18% | garnet   1138981 [ 3.43]   6%
+zipf90_P16   | kvpi6   1979076 [ 1.00]   2% | redis   1602690 [ 1.78]  57% | valkey   1327559 [ 3.21]  50% | dragonfly    855422 [ 4.25]   2% | keydb    868532 [ 4.04]  22% | garnet   1232418 [ 3.17]   7%
+val1k_P1     | kvpi6    122458 [12.47]   0% | redis    122480 [18.21]   0% | valkey    122390 [30.90]   0% | dragonfly    119639 [31.04]   2% | keydb     97250 [27.08]  89% | garnet     74815 [49.33]   6%
+conn1000_P1  | kvpi6    119792 [10.11]  32% | redis    155818 [15.09]   4% | valkey    156172 [24.68]   4% | dragonfly    111832 [30.72]   3% | keydb    132906 [18.82]  75% | garnet     88948 [42.51]   6%

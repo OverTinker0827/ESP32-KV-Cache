@@ -1,0 +1,4 @@
+tag,server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req
+p11a,garnet,zipf90_P16,1,1193210,1168.6,5103.2,12335.5,234,0,390,3.27
+p11a,garnet,zipf90_P16,2,1191052,1160.5,5520.3,13099.2,229,0,390,3.27
+p11a,garnet,zipf90_P16,3,1211052,1155.1,4940.8,11298.6,236,0,391,3.23

@@ -1,0 +1,4 @@
+tag,server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req
+p11a,kvpi6,conn1000_P1,1,143834,6341.1,7183.8,127534.0,244,0,162,11.24
+p11a,kvpi6,conn1000_P1,2,117238,6311.9,6939.1,7284.0,232,0,119,10.12
+p11a,kvpi6,conn1000_P1,3,151861,2766.5,127534.0,127534.0,242,0,150,9.87

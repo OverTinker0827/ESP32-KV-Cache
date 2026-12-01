@@ -1,0 +1,4 @@
+tag,server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req
+p11a,redis,val1k_P1,1,122478,2020.5,8425.4,11998.1,284,0,223,18.22
+p11a,redis,val1k_P1,2,122410,2029.9,6595.1,8138.4,299,0,222,18.17
+p11a,redis,val1k_P1,3,122483,2020.5,6859.4,8642.2,306,0,224,18.26

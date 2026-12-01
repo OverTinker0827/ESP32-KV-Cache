@@ -1,0 +1,4 @@
+tag,server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req
+p11a,valkey,conn1000_P1,1,156152,6370.5,7233.7,7593.4,229,0,383,24.53
+p11a,valkey,conn1000_P1,2,156603,3312.8,9435.3,127534.0,244,0,379,24.18
+p11a,valkey,conn1000_P1,3,152522,6311.9,7717.2,127534.0,238,0,394,25.86

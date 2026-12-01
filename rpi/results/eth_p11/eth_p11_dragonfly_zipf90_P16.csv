@@ -1,0 +1,4 @@
+tag,server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req
+p11,dragonfly,zipf90_P16,1,852635,1392.9,8622.3,11509.4,170,0,362,4.24
+p11,dragonfly,zipf90_P16,2,862037,1373.7,8803.5,11833.0,167,0,365,4.23
+p11,dragonfly,zipf90_P16,3,854645,1389.7,8464.4,11833.0,162,0,362,4.23

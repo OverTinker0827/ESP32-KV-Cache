@@ -1,0 +1,4 @@
+tag,server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req
+p11a,garnet,set_P1,1,83744,3675.8,4504.6,11697.0,180,0,382,45.59
+p11a,garnet,set_P1,2,83263,3727.1,4772.5,11887.8,171,0,380,45.58
+p11a,garnet,set_P1,3,83452,3616.9,5068.0,15505.8,172,0,377,45.14

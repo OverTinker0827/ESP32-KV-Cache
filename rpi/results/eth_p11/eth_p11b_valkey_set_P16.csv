@@ -1,0 +1,4 @@
+tag,server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req
+p11b,valkey,set_P16,1,816042,1872.2,2160.6,2310.3,137,0,409,5.02
+p11b,valkey,set_P16,2,815986,1872.2,2150.6,2278.5,134,0,409,5.02
+p11b,valkey,set_P16,3,815127,1876.5,2150.6,2299.6,136,0,410,5.03

@@ -1,0 +1,4 @@
+tag,server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req
+p11a,redis,set_P16,1,737614,2077.3,2402.8,4059.8,107,0,179,2.43
+p11a,redis,set_P16,2,736601,2077.3,2408.4,4013.2,104,0,179,2.43
+p11a,redis,set_P16,3,737118,2077.3,2402.8,4041.1,111,0,180,2.44

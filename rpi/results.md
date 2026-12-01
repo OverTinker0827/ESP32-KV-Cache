@@ -650,3 +650,88 @@ Server CPU per request on 16 KiB values is now **below Redis** (26.8 vs 28.4 µs
 - The larger receive buffer pool costs 4 MiB more per worker: the 1 KiB data set uses 145 MB vs 137 MB.
 
 **Note:** v5 was measured from its binary (`build/v5`). Its sources were changed in place to make v6 and were not frozen separately; the v5 → v6 differences are exactly the list above.
+
+
+---
+
+## Entry P11 — 2026-12-01 — Over real Ethernet: every server gets the Pi's 4 cores, the client runs on the laptop
+
+### Setup
+- **Link:** a direct gigabit cable, laptop ↔ Pi, link-local IPv4. The Pi's `eth0` got 169.254.194.68 temporarily (`ip addr add`, gone after a reboot); the laptop was already 169.254.194.67.
+- **Client:** kvload, built natively (x86, `-O2 -march=native`) in WSL2 (NAT mode) on the laptop (i7-12650H, 16 threads). WSL controls the Pi over the cable with `bench/eth_ctl.sh` (start/stop/CPU/RSS).
+- **Harness:** `bench/eth_bench.sh`. 12 client threads; 25 connections per thread for P=1, 8 per thread for P=16, 10 × 100 for `conn1000`. 100 k keys, 32 B values (1 KiB for `val1k`).
+- **Server CPU** comes from `/proc/<pid>/stat` on the Pi.
+- **Latency fixes before measuring:**
+  - Laptop NIC (Realtek): the user disabled Energy-Efficient Ethernet, Green Ethernet, Power Saving Mode and Interrupt Moderation (admin PowerShell).
+  - Pi: `ethtool --set-eee eth0 eee off` (temporary).
+  - Round trip (`bench/rtt_probe.py`, 3000 PINGs) went from p50 971 µs to **223 µs** (Windows) / 258 µs (WSL; NAT adds about 35 µs).
+- **OS settings for every server** (`eth_ctl.sh os_on`, undone after each run): conntrack bypass on `lo` and `eth0`, `skb_defer_max=0`, EEE off, RPS off.
+
+### Where the ceilings are
+| Test | Result |
+|---|---|
+| **Unpipelined: about 185–220 k req/s for everyone** | The Pi's Ethernet (RP1) has one receive queue, and its interrupt and softirq all land on cpu0. `mpstat` during a GET P=1 run: cpu0 at 63.5 % softirq + 15.6 % sys; 183,698 packets/s each way. |
+| RPS over cpu0–3 (`bench/eth_ab_rps.sh`) | Worse: GET P=16 2.24 M → 1.69 M (packets moved to other cores add a cross-core wake-up) |
+| RFS | No change (186.6 k / 2.26 M) |
+| Server on cpu1–3, cpu0 left to the NIC | Same throughput, less CPU (149 % vs 184 % for GET P=1) |
+| **Pipelined: about 2.0–2.2 M req/s** | GET requests plus replies are about 75 B per operation, about 70 % of gigabit in each direction |
+| **1 KiB values: about 122 k req/s for everyone** | That is the link itself: about 1 Gbit/s of payload |
+
+### Problems found and handled
+1. **First pass (`eth_matrix_p11.log`) not used: the laptop was on battery** (30 %, Balanced plan). Up to 52 % spread between runs of the same server. Rerun on mains power.
+2. **Clean pass, 2 × 3 runs in opposite server orders** (`eth_matrix_p11_clean.log`). It exposed a kvpi weakness: with one of its 4 pinned workers on cpu0, that worker competes with the NIC softirq. Its quarter of the connections stall, so `conn1000` gave **120 k vs Redis 156 k** (p50 6.3 ms, server only 118–162 % busy). Redis, Valkey and the others are not pinned, so the scheduler moves their threads off cpu0.
+   - **Fix:** kvpi runs **3 workers on cpu1–3** and leaves cpu0 to the NIC (`kvpi6nic`). Earlier A/B: same peak throughput with less CPU.
+   - **kvpi then uses one core fewer than the baselines.**
+3. **Redis and Valkey pipelined runs are bimodal** (each run about 1.6 M or about 1.03 M, client CPU 290 % vs 170 %). Every run opens new connections, so this is probably how connections spread over their I/O threads. Medians of 6 runs are reported.
+
+### Results: all six servers (clean pass, median of 6 runs; [server CPU-µs per request])
+
+| Workload | kvpi v6 (4 workers) | Redis 8.12 | Valkey 9.2.1 | Dragonfly 2.1 | KeyDB 6.3.4 | Garnet 2.2.14 |
+|---|---:|---:|---:|---:|---:|---:|
+| GET P=1 | 219,858 [10.3] | 199,037 [13.5] | 198,970 [19.8] | 152,046 [24.1] | 119,193 [21.7] | 84,714 [45.1] |
+| SET P=1 | 185,481 [10.6] | 159,476 [15.6] | 161,908 [24.1] | 138,541 [25.8] | 121,390 [22.3] | 86,338 [44.0] |
+| GET P=16 | 1,959,724 [1.08] | 1,530,264 [1.73] | 1,354,412 [3.07] | 857,375 [4.25] | 772,846 [4.44] | 1,149,120 [3.39] |
+| SET P=16 | 1,549,975 [1.02] | 881,922 [2.40] | 821,075 [4.96] | 813,728 [4.69] | 637,710 [5.11] | 1,063,889 [3.66] |
+| Zipf 90/10 P=16 | 1,979,076 [1.00] | 1,602,690 [1.78] | 1,327,559 [3.21] | 855,422 [4.25] | 868,532 [4.04] | 1,232,418 [3.17] |
+| 1 KiB values P=1 | 122,458 [12.5] | 122,480 [18.2] | 122,390 [30.9] | 119,639 [31.0] | 97,250 [27.1] | 74,815 [49.3] |
+| 1000 connections P=1 | 119,792 [10.1] | 155,818 [15.1] | 156,172 [24.7] | 111,832 [30.7] | 132,906 [18.8] | 88,948 [42.5] |
+
+KeyDB's P=1 numbers are unstable (spread 75–161 %).
+
+### Results: kvpi with cpu0 left to the NIC (3 workers) vs Redis and Valkey (4 cores)
+Three interleaved passes, rotating order, 2 runs each, median of 6 (`eth_matrix_p11_round3.log`).
+
+| Workload | **kvpi v6, 3 workers on cpu1–3** | Redis 8.12, 4 cores | Valkey 9.2.1, 4 cores |
+|---|---:|---:|---:|
+| GET P=1 | **218,258 [7.66]** | 203,108 [13.09] | 204,654 [18.85] |
+| SET P=1 | 160,586 [8.59] | 158,682 [15.09] | 159,518 [24.55] |
+| mix 90/10 P=1 | 162,397 [8.52] | 159,962 [14.14] | 161,254 [24.50] |
+| GET P=16 | **1,976,814 [0.85]** | 1,023,614 [1.79] | 1,089,684 [3.75] |
+| SET P=16 | **1,549,836 [0.90]** | 1,032,532 [2.33] | 830,562 [4.88] |
+| mix 90/10 P=16 | **1,982,872 [0.86]** | 1,436,166 [1.85] | 1,551,772 [2.63] |
+| Zipf 90/10 P=16 | **1,998,560 [0.80]** | 1,588,077 [1.79] | 1,339,434 [3.12] |
+| 1 KiB values P=1 | 120,208 [7.18] | 122,489 [17.45] | 122,312 [31.20] |
+| 1000 connections P=1 | 153,092 [8.74] | 153,822 [14.66] | 155,662 [25.11] |
+
+### What it means
+1. **Unpipelined over this link, the fast servers tie.** The Pi's single-queue NIC and cpu0 softirq cap everyone at about 160–220 k. kvpi's lead shows as **CPU per request: 7.7–8.7 µs vs Redis 13–15 µs, Valkey 19–25 µs**, on 3 cores instead of 4.
+2. **Pipelined, kvpi leads by 1.25–1.9×** (2.0 M vs 1.0–1.6 M). That is less than on loopback (P8: 2.3–3.1×), because the link caps everyone at about 2.2 M.
+3. **1 KiB values hit gigabit line rate** for everyone (about 122 k req/s ≈ 1 Gbit/s).
+4. **1000 connections:** a tie (153 k vs 154 k / 156 k) once kvpi leaves cpu0 to the NIC. With a worker pinned on cpu0 it lost (120 k). On a single-queue NIC, do not pin a worker to the interrupt core.
+5. **Memory (RSS read after the final 32 B workload):**
+
+   | Server | RSS |
+   |---|---:|
+   | kvpi | about 200–216 MB |
+   | Redis | 45–55 MB |
+   | Valkey | 38–65 MB |
+   | Dragonfly | 36 MB |
+   | KeyDB | 100 MB |
+   | Garnet | 710 MB |
+
+   kvpi keeps the slab pages of the 1 KiB class after values shrink back to 32 B (the `val1k` workload ran earlier); allocators like jemalloc give that memory back. On top of that, the receive buffer pool (512 × 16 KiB per worker) is a fixed 8 MiB per worker.
+   - Measured separately (`bench/eth_memcheck.sh`), after loading 100 k × 32 B and then 100 k × 1 KiB: kvpi 43 → 160 MB, Redis 20 → 146 MB.
+   - **Two kvpi weaknesses to fix:** return emptied slab pages, and size the receive-buffer pool smaller.
+6. Thermal: 47–61 °C, `throttled=0x0` throughout.
+
+Raw data: `results/eth_p11/*.csv`, `results/eth_matrix_p11*.log`.

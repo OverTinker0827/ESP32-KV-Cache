@@ -1,0 +1,4 @@
+tag,server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req
+p11b,garnet,mix90_P16,1,1166846,1229.5,2641.6,17046.5,221,0,390,3.34
+p11b,garnet,mix90_P16,2,1159902,1221.0,2728.4,17165.1,229,0,390,3.36
+p11b,garnet,mix90_P16,3,1157856,1229.5,2690.9,17125.5,217,0,390,3.37

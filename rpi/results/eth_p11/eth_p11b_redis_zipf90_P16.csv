@@ -1,0 +1,4 @@
+tag,server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req
+p11b,redis,zipf90_P16,1,1561132,925.4,1795.9,2125.9,303,0,281,1.80
+p11b,redis,zipf90_P16,2,1605686,910.5,1779.4,2111.2,319,0,285,1.78
+p11b,redis,zipf90_P16,3,1024441,1492.9,1859.3,2978.8,177,0,191,1.87
