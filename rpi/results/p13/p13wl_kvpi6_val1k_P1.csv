@@ -1,0 +1,4 @@
+server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req,rss_kb
+kvpi6,val1k_P1,1,363378,136.9,188.8,243.4,200,0,200,5.50,144864
+kvpi6,val1k_P1,2,365339,136.3,187.0,233.5,200,0,200,5.47,144864
+kvpi6,val1k_P1,3,363992,136.0,179.0,230.3,200,0,200,5.49,144864

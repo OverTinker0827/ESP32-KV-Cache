@@ -199,9 +199,16 @@ static int parse_fast(conn_t *c, int *argc, char **argv, size_t *argl)
 static inline uint64_t cmdword(const char *s, size_t n)
 {
     uint64_t w = 0;
-    if (n == 0 || n > 8) return 0;
+    if (n == 0) return 0;
+    if (n > 8) { /* longer names: FNV-1a of the lower-cased name, top bit set. A packed <= 8-byte ASCII name
+                    never has bit 63 set, so the two kinds cannot collide (v6 returned 0 for every name > 8
+                    bytes, which made PEXPIREAT, SISMEMBER, WITHSCORES, ... all compare equal) */
+        uint64_t x = 1469598103934665603ull;
+        for (size_t i = 0; i < n; i++) x = (x ^ (uint8_t)(s[i] | 0x20)) * 1099511628211ull;
+        return x | (1ull << 63);
+    }
     memcpy(&w, s, n);
-    return w | (0x2020202020202020ull >> (8 * (8 - n)) ); /* lower-case ASCII letters */
+    return w | (0x2020202020202020ull >> (8 * (8 - n))); /* lower-case ASCII letters */
 }
 #define CW(lit) (cmdword_lit(lit, sizeof(lit) - 1))
 static inline uint64_t cmdword_lit(const char *s, size_t n) { return cmdword(s, n); }

@@ -1,0 +1,5 @@
+{"part": "soak", "seconds": 60, "conns": 4, "pipeline": 8, "gets_checked": 33925, "sets": 15451, "wrong_values": 0, "missing": 0, "ops_per_s": 823, "batch_p50_us": 20154, "batch_p99_us": 546957, "pass": true}
+{"part": "churn", "cycles": 200, "ok": 200, "failed": 0, "cycles_per_s": 19.8, "pass": true}
+{"part": "sizes", "error": "ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None)", "pass": false}
+{"part": "overload", "attempted": 6, "served": 4, "refused": 2, "served_still_working": 4, "new_connection_after": true, "pass": true}
+{"part": "fill", "value_bytes": 100, "keys_stored": 1700, "stopped_with": "OOM command not allowed when used memory > 'maxmemory'.", "seconds": 3.5, "first_key_still_correct": true, "pass": true}

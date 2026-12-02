@@ -1,0 +1,4 @@
+tag,server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req
+p12_2c_idle,redis,set_P1,1,127304,2539.8,3351.3,3684.3,290,0,115,9.02
+p12_2c_idle,redis,set_P1,2,126743,2534.0,3335.9,3701.4,289,0,116,9.11
+p12_2c_idle,redis,set_P1,3,126901,2539.8,3312.8,3642.0,291,0,115,9.07

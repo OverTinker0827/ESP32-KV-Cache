@@ -1,0 +1,4 @@
+tag,server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req
+p12_3c_busy,kvpi6,get_P1,1,218445,991.8,7084.9,13498.6,304,0,167,7.65
+p12_3c_busy,kvpi6,get_P1,2,218218,991.8,7419.9,13467.5,306,0,166,7.62
+p12_3c_busy,kvpi6,get_P1,3,202901,1139.2,5610.3,12364.0,300,0,165,8.15

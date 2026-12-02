@@ -1,0 +1,4 @@
+server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req,rss_kb
+kvpi6,keys10M_P16,1,3049265,246.8,368.9,417.0,129,0,200,0.66,690448
+kvpi6,keys10M_P16,2,3022642,243.4,360.5,1389.7,126,0,199,0.66,690448
+kvpi6,keys10M_P16,3,3038744,260.3,402.8,447.9,134,0,200,0.66,690448

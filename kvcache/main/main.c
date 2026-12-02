@@ -87,6 +87,13 @@ void app_main(void)
     loopback_run();
     printf("DONE (loopback build, WiFi disabled)\n");
     return;
+#elif CONFIG_KV_SERVER_SPI
+    /* WiFi lives on the ESP8266; this chip's radio stays off */
+    if (kv_init(reserve) != 0) ESP_LOGE(TAG, "kv_init failed");
+    server_start();
+    printf("READY spi-bridge heap_free=%u largest=%u\n", (unsigned)heap_caps_get_free_size(MALLOC_CAP_8BIT),
+           (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+    return;
 #elif CONFIG_KV_NO_WIFI
     printf("DONE (engine-only build, WiFi disabled)\n");
     return;

@@ -1,0 +1,4 @@
+tag,server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req
+p12_3c_idle,valkey,set_P1,1,162963,1837.9,2504.9,2924.3,304,0,281,17.22
+p12_3c_idle,valkey,set_P1,2,157359,1898.3,2563.4,2904.1,305,0,276,17.53
+p12_3c_idle,valkey,set_P1,3,162591,1846.4,2476.1,2760.1,303,0,281,17.26

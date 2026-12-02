@@ -1,0 +1,4 @@
+tag,server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req
+p12_3c_busy,kvpi6,zipf90_P16,1,1958522,765.6,1278.8,1541.9,336,0,195,1.00
+p12_3c_busy,kvpi6,zipf90_P16,2,1966848,763.9,1252.4,1492.9,328,0,196,1.00
+p12_3c_busy,kvpi6,zipf90_P16,3,1990013,753.4,1243.8,1499.8,345,0,197,0.99

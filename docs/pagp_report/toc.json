@@ -1,0 +1,323 @@
+{
+ "toc": [
+  [
+   1,
+   "Chapter 1: Introduction",
+   "1"
+  ],
+  [
+   2,
+   "1.1  State of Art Developments",
+   "2"
+  ],
+  [
+   2,
+   "1.2  Motivation",
+   "3"
+  ],
+  [
+   2,
+   "1.3  Problem Statement",
+   "4"
+  ],
+  [
+   2,
+   "1.4  Objectives",
+   "4"
+  ],
+  [
+   2,
+   "1.5  Scope",
+   "5"
+  ],
+  [
+   2,
+   "1.6  Methodology",
+   "5"
+  ],
+  [
+   1,
+   "Chapter 2: Overview of Parallel Architecture and GPU Programming Components in the Problem Domain",
+   "7"
+  ],
+  [
+   2,
+   "2.1  Introduction",
+   "8"
+  ],
+  [
+   2,
+   "2.2  Relevant Technical and Mathematical Details",
+   "8"
+  ],
+  [
+   2,
+   "2.3  Summary",
+   "13"
+  ],
+  [
+   1,
+   "Chapter 3: Requirement Specifications of the Work",
+   "15"
+  ],
+  [
+   2,
+   "3.1  Functional Requirements",
+   "16"
+  ],
+  [
+   2,
+   "3.2  Non-Functional Requirements",
+   "17"
+  ],
+  [
+   2,
+   "3.3  Hardware and Software Requirements",
+   "17"
+  ],
+  [
+   1,
+   "Chapter 4: Design of the System",
+   "19"
+  ],
+  [
+   2,
+   "4.1  System Architecture",
+   "20"
+  ],
+  [
+   2,
+   "4.2  Functional Description of the Modules",
+   "22"
+  ],
+  [
+   1,
+   "Chapter 5: Implementation of the Proposed System",
+   "26"
+  ],
+  [
+   2,
+   "5.1  Programming Language Selection",
+   "27"
+  ],
+  [
+   2,
+   "5.2  Platform Selection",
+   "27"
+  ],
+  [
+   2,
+   "5.3  Version History",
+   "28"
+  ],
+  [
+   2,
+   "5.4  Optimisations Implemented",
+   "28"
+  ],
+  [
+   2,
+   "5.5  Optimisations Tried and Discarded",
+   "33"
+  ],
+  [
+   2,
+   "5.6  Correctness and Testing",
+   "35"
+  ],
+  [
+   1,
+   "Chapter 6: Experimental Results and Analysis of the Project",
+   "36"
+  ],
+  [
+   2,
+   "6.1  Evaluation Metrics",
+   "37"
+  ],
+  [
+   2,
+   "6.2  Experimental Setup and Testing Scenarios",
+   "37"
+  ],
+  [
+   2,
+   "6.3  Performance Analysis",
+   "38"
+  ],
+  [
+   2,
+   "6.4  Summary of Results",
+   "46"
+  ],
+  [
+   1,
+   "Chapter 7: Conclusion and Future Enhancement",
+   "47"
+  ],
+  [
+   2,
+   "7.1  Limitations of the Project",
+   "48"
+  ],
+  [
+   2,
+   "7.2  Future Enhancements",
+   "49"
+  ],
+  [
+   1,
+   "References",
+   "50"
+  ],
+  [
+   1,
+   "Appendix 1: Code and Data",
+   "52"
+  ]
+ ],
+ "figs": [
+  [
+   "Fig 2.1",
+   "Measured load latency at each level of the memory hierarchy (log scale)",
+   "9"
+  ],
+  [
+   "Fig 2.2",
+   "Total throughput of fetch_add on one shared cache line as threads are added",
+   "10"
+  ],
+  [
+   "Fig 4.1",
+   "System architecture of kvpi",
+   "21"
+  ],
+  [
+   "Fig 4.2",
+   "Seqlock protocol of a stripe: writers use CAS, readers only read",
+   "23"
+  ],
+  [
+   "Fig 4.3",
+   "Processing of one received buffer inside a worker",
+   "24"
+  ],
+  [
+   "Fig 6.1",
+   "Pipelined GET throughput on one server core as optimisations were added (Entries P5 and P6)",
+   "38"
+  ],
+  [
+   "Fig 6.2",
+   "Unpipelined GET throughput on one and two server cores (Entry P4)",
+   "39"
+  ],
+  [
+   "Fig 6.3",
+   "Server CPU time per unpipelined GET request on two cores (Entry P8)",
+   "40"
+  ],
+  [
+   "Fig 6.4",
+   "kvpi throughput divided by the best baseline in each workload (2+2 split, Entries P9 and P10)",
+   "41"
+  ],
+  [
+   "Fig 6.5",
+   "kvpi on three cores against Redis and Valkey on four, over gigabit Ethernet (Entry P11, median of 6)",
+   "42"
+  ],
+  [
+   "Fig 6.6",
+   "Server CPU per unpipelined GET over Ethernet",
+   "43"
+  ],
+  [
+   "Fig 6.7",
+   "Throughput against server cores, other cores idle (solid) or busy (dashed), over Ethernet (Entry P12)",
+   "44"
+  ],
+  [
+   "Fig 6.8",
+   "What kind of background load slows the server: CPU-only work versus memory copying (kvpi on cpu3, Entry P12)",
+   "45"
+  ]
+ ],
+ "tabs": [
+  [
+   "Table 2.1",
+   "Measured properties of the Raspberry Pi 5 (hw_probe.c, performance governor)",
+   "8"
+  ],
+  [
+   "Table 2.2",
+   "GPU programming principles and their CPU counterparts in kvpi",
+   "13"
+  ],
+  [
+   "Table 3.1",
+   "Hardware and software used",
+   "17"
+  ],
+  [
+   "Table 4.1",
+   "Threading models considered and their cost per request on the BCM2712",
+   "21"
+  ],
+  [
+   "Table 5.1",
+   "kvpi versions",
+   "28"
+  ],
+  [
+   "Table 5.2",
+   "Hardware-specific optimisations: the Pi 5 / Cortex-A76 feature each one uses and its measured effect",
+   "32"
+  ],
+  [
+   "Table 5.3",
+   "Optimisations measured and rejected",
+   "34"
+  ],
+  [
+   "Table 6.1",
+   "Gain of each step over the previous one (pipelined, P=16)",
+   "38"
+  ],
+  [
+   "Table 6.2",
+   "GET throughput at each core budget, after OS settings applied to all (Entry P8)",
+   "39"
+  ],
+  [
+   "Table 6.3",
+   "Selected workloads, ops/s (2+2 split, Entry P9; 16 KiB from Entry P10)",
+   "41"
+  ],
+  [
+   "Table 6.4",
+   "Resident memory after loading (Entries P9 and P10)",
+   "42"
+  ],
+  [
+   "Table 6.5",
+   "Ethernet results, ops/s [server CPU-µs per request] (Entry P11, round 3)",
+   "43"
+  ],
+  [
+   "Table 6.6",
+   "Throughput with 1 to 4 server cores, other cores idle or busy, ops/s [server CPU-µs per request] (Entry P12)",
+   "44"
+  ],
+  [
+   "Table 6.7",
+   "Summary: kvpi against the best baseline in each setting",
+   "46"
+  ],
+  [
+   "Table A.1",
+   "Where the code and data of this project live (branch rpi5-kvpi)",
+   "52"
+  ]
+ ]
+}

@@ -1,0 +1,4 @@
+server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req,rss_kb
+memcached,ttl50_P1,1,280292,164.0,346.6,411.2,167,0,200,7.13,16640
+memcached,ttl50_P1,2,279831,165.1,343.4,410.3,169,0,200,7.14,16640
+memcached,ttl50_P1,3,275598,169.0,345.0,415.1,177,0,200,7.24,16640

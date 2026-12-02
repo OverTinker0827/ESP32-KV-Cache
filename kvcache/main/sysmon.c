@@ -38,6 +38,8 @@ const char *variant_server_name(void)
 {
 #if CONFIG_KV_SERVER_BASIC
     return "basic-task-per-client";
+#elif CONFIG_KV_SERVER_SPI
+    return "spi-bridge-esp8266";
 #else
     return "opt-eventloop";
 #endif

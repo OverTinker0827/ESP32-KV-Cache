@@ -75,6 +75,8 @@ int kv_set_expire(kv_t *kv, const void *k, size_t kl, uint64_t h, uint64_t expir
 size_t kv_expire_step(kv_t *kv, size_t nslots); /* active expiry: scan nslots index slots */
 void kv_flush(kv_t *kv);
 void kv_info(kv_t *kv, kv_info_t *out);
+/* every live entry (writer side, lock held): snapshots and replication full sync */
+void kv_foreach(kv_t *kv, void (*fn)(void *arg, const uint8_t *k, size_t kl, const kv_val_t *v), void *arg);
 
 /* reader side (any thread, no lock) -------------------------------------------------------- */
 /* 1 found, 0 absent (or expired), -1 inconsistent read: retry. Caller validates its seqlock. */

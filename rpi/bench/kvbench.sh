@@ -7,15 +7,16 @@ TAG=$1; shift
 OUT=~/kvpi/results/kv_${TAG}.csv
 SCPU=${SCPU:-3}; CCPU=${CCPU:-0,1}; CT=${CT:-2}; REPS=${REPS:-3}; DUR=${DUR:-4}
 HZ=$(getconf CLK_TCK); CPT=$((50 / CT))
+KX=${KVL_EXTRA:-}   # extra kvload options, e.g. "-m 1" for the memcached protocol
 taskset -c $SCPU "$@" >/tmp/srv_$TAG.log 2>&1 & SP=$!
-for i in $(seq 50); do redis-cli -p 7777 ping >/dev/null 2>&1 && break; sleep 0.2; done
+for i in $(seq 100); do ss -ltnH "sport = :7777" | grep -q . && break; sleep 0.2; done   # listening (any protocol)
 sleep 1
-./bench/kvload -p 7777 -t 1 -c 1 -D 1 -W 0 -L 100000 >/dev/null   # fill
+./bench/kvload -p 7777 -t 1 -c 1 -D 1 -W 0 -L 100000 $KX >/dev/null   # fill
 echo "tag,test,pipeline,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req" > $OUT
 for P in 1 16; do for R in $(seq $REPS); do for T in get set; do
   g=$([ $T = get ] && echo 1 || echo 0)
   c0=$(awk '{print $14+$15}' /proc/$SP/stat); t0=$(date +%s.%N)
-  line=$(./bench/kvload -p 7777 -t $CT -C $CCPU -c $CPT -P $P -g $g -D $DUR -W 1)
+  line=$(./bench/kvload -p 7777 -t $CT -C $CCPU -c $CPT -P $P -g $g -D $DUR -W 1 $KX)
   t1=$(date +%s.%N); c1=$(awk '{print $14+$15}' /proc/$SP/stat)
   # server CPU over the whole kvload run (warm-up included) -> utilisation; per-request uses measured ops
   echo "$line" | awk -F, -v tg=$TAG -v t=$T -v p=$P -v r=$R -v c0=$c0 -v c1=$c1 -v t0=$t0 -v t1=$t1 -v hz=$HZ \

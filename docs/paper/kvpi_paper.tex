@@ -1,0 +1,345 @@
+\documentclass[journal]{IEEEtran}
+% Template: IEEEtran.cls from CTAN (https://ctan.org/pkg/ieeetran), same class as the IEEE journal template bare_jrnl.tex.
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage[hyphens]{xurl}
+\usepackage{xspace}
+\graphicspath{{figs/}}
+\newcommand{\us}{\,$\mu$s\xspace}
+\hyphenation{Valkey Dragonfly Garnet io-uring}
+% let floats pack more tightly so the paper does not spill onto a page of references alone
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.85}
+\renewcommand{\dblfloatpagefraction}{0.85}
+\setcounter{topnumber}{3}
+\setcounter{dbltopnumber}{2}
+
+\begin{document}
+
+\title{A Multi-Core Key-Value Cache Designed from Measurements of the Raspberry~Pi~5}
+
+\author{Preetham Chandra B Yadagere, Rutvik Hegde, and Saathwika\\
+Department of Computer Science and Engineering\\
+RV College of Engineering (RVCE), Bengaluru, India%
+\thanks{The authors are with the Department of Computer Science and Engineering, RV College of Engineering (RVCE), Bengaluru, India (e-mail: preethamcy.cs23@rvce.edu.in; rutvikhegde.cs23@rvce.edu.in; mssaathwika@rvce.edu.in).}}
+
+\markboth{}{}
+\maketitle
+
+\begin{abstract}
+In-memory key-value caches such as Redis answer most requests in microseconds, but Redis, the most widely used of them, still executes every command on a single thread. On a four-core Raspberry~Pi~5 this leaves most of the processor idle. We present kvpi, a Redis-compatible cache in C whose design follows from measurements of the board's Cortex-A76 cores. Moving one cache line between two cores costs about 145\,ns, a shared atomic counter falls from 184\,M to 36\,M updates per second as soon as a second core joins, and a DRAM access costs 70 times an L1 hit. kvpi therefore keeps every request on the core that received it, lets reads proceed without writing any shared memory, overlaps the memory misses of a whole batch of requests, hashes with the CRC32C instructions and crosses into the kernel once per batch through io\_uring. Against memcached, Redis, Valkey, Dragonfly, KeyDB and Garnet, run on the same cores with the same operating-system settings, kvpi scales 2.1$\times$ from one core to two where Redis and Valkey gain under 10\%, uses 4.8\us of CPU per small request against 6.7--24\us, and leads the best of them in 13 of 14 workloads by 1.23--2.85$\times$; in the fourteenth, 16\,KiB values, memcached is 8\% faster. Over gigabit Ethernet, kvpi on three cores serves 1.98\,M pipelined requests per second against about 1.0--1.1\,M for Redis and Valkey on four. We also report the techniques that did not help on this board, and show that the main threat to a multi-core cache here is other programs competing for the shared L3 cache and DRAM, not for CPU time.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Key-value store, multi-core processors, cache coherence, sequence locks, memory-level parallelism, io\_uring, Raspberry Pi, ARM Cortex-A76.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{A}{pplications} keep session tokens, page fragments and counters in an in-memory cache so they can read them in microseconds instead of querying a database. Memcached and Redis made this model popular, and Redis's text protocol (RESP) is now spoken by Valkey, Dragonfly, KeyDB, Garnet and every common client library.
+
+Redis was built around a single thread that runs every command. This keeps the code simple and free of locks, but on a machine with several cores only one of them does the real work. Other servers use more cores in different ways. Memcached runs commands on several threads over one hash table protected by fine-grained locks. Redis and Valkey hand socket reading and writing to helper threads while one main thread still executes the commands. Dragonfly gives each thread its own shard and forwards requests for keys it does not own. KeyDB runs several threads over one dataset behind a global lock. Each of these is a different answer to the same question: who may touch which data, and what does it cost when two cores touch the same data?
+
+The answer depends on the hardware. Our target is the Raspberry~Pi~5, a low-cost board with four out-of-order Cortex-A76 cores, private L1 and L2 caches, a 2\,MiB shared L3 cache and 8\,GB of LPDDR4X memory. It is a small shared-memory multiprocessor, and it is increasingly used for edge caching and home servers, where a key-value store is a natural component. On it, Redis served about 150,000 GET requests per second on one core, and giving Valkey a second core through its I/O threads gained only 12\%.
+
+This work asks how much more a cache can get out of these four cores if every design decision is taken from measurements of the chip rather than copied from a server built for larger machines. Our contributions are:
+\begin{itemize}
+\item measurements of the properties of the BCM2712 that decide how a multi-core cache should be built, and the design rules that follow from them;
+\item kvpi, a Redis-compatible cache with one pinned worker per core, striped sequence locks, batched prefetching, hardware hashing and an io\_uring event loop, together with the optimisations that were tried and rejected;
+\item a fair evaluation against six existing servers on the same cores and settings, over loopback and real Ethernet, from one to four cores, with and without other programs running on the board.
+\end{itemize}
+
+\section{Literature Survey}
+\textbf{Single command thread.} Redis~\cite{redis} serves all clients from one epoll event loop. Since version~6 it can move socket I/O and parsing to I/O threads, but commands still run on the main thread, so throughput is bounded by one core. Valkey~\cite{valkey}, a community fork of Redis, made its I/O threads asynchronous and added batched dictionary lookups with prefetching, which helps pipelined traffic. Both keep the serial command thread.
+
+\textbf{Shared-nothing servers.} Dragonfly~\cite{dragonfly} gives each thread its own shard and uses fibers and io\_uring. A request for a key owned by another thread is passed to that thread, and multi-key commands go through a transactional framework. The design needs no locks on the data, but most requests pay for a hop between threads, including waking the target thread.
+
+\textbf{Shared data.} Memcached~\cite{memcached}, the classic multi-threaded cache, serves one hash table from several threads with fine-grained locks, and runs at very large scale~\cite{fbmemcache}. MemC3~\cite{memc3} made its reads optimistic, and Masstree~\cite{masstree} uses version-checked readers that never write shared memory, the same idea we apply with sequence locks. KeyDB~\cite{keydb} lets several threads serve one dataset behind a global spinlock. Garnet~\cite{garnet} is built on a latch-free shared hash index descended from FASTER~\cite{faster}, protected by epoch-based reclamation. In research systems, MICA~\cite{mica} and CPHash~\cite{cphash} showed that per-core partitioning, batched lookups and careful control of which core owns which cache line are what make key-value stores scale.
+
+\textbf{Building blocks.} Sequence locks~\cite{seqlock} let readers proceed without writing any shared memory and retry if a writer interfered; Boehm~\cite{boehm} shows which fences they need to be correct under a modern language memory model. Read-copy update and quiescent-state-based reclamation (QSBR)~\cite{rcu} let readers use memory that writers may free, by delaying the free until every thread has passed a quiescent point. io\_uring~\cite{iouring} replaces one system call per socket operation with two rings shared between the program and the kernel; multishot receive lets one request produce a completion for every arriving packet.
+
+\subsection{Research Gap}
+Existing servers were mostly developed and tuned on large x86 machines with many cores and big caches. None of them is designed around the costs of a small four-core ARM board, where core-to-core traffic is expensive, a single core can saturate memory and the network card delivers all its interrupts to one core. There is no measured account of which multi-core techniques pay off on such a board, and which do not.
+
+\section{Methodology}
+We first measured the hardware, then built kvpi in versions v0 to v6, adding one change at a time and measuring each against the version before it. Every result was recorded in a dated, append-only log.
+
+\subsection{Platform and Hardware Measurements}
+All servers ran on a Raspberry~Pi~5 (Fig.~\ref{fig:setup}); Table~\ref{tab:platform} lists the board, the software and the client machine used for the Ethernet experiments.
+
+\begin{table}[t]
+\caption{Experimental Platform}
+\label{tab:platform}
+\centering
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.27\columnwidth}>{\raggedright\arraybackslash}p{0.66\columnwidth}@{}}
+\toprule
+Item & Specification \\
+\midrule
+Board & Raspberry Pi 5 Model B (Rev 1.0) \\
+SoC and cores & Broadcom BCM2712; 4$\times$ Arm Cortex-A76 (r4p1), out-of-order, no SMT, 1.5--2.4\,GHz \\
+Caches & 64\,KiB L1 data and 512\,KiB L2 per core; 2\,MiB shared L3 \\
+Memory & 8\,GB LPDDR4X \\
+Network & Gigabit Ethernet through the RP1 I/O controller (one receive queue) \\
+Cooling & Active cooler (fan and heatsink); no throttling in any run \\
+Software & Debian 13; Linux 6.18 (PREEMPT, 16\,KiB pages); GCC 14.2 (\texttt{-O3 -mcpu=cortex-a76}); liburing 2.9 \\
+Servers compared & memcached 1.6.45, Redis 8.12.0, Valkey 9.2.1, Dragonfly 2.1, KeyDB 6.3.4, Garnet 2.2.14 \\
+Ethernet client & Laptop with an Intel Core i7-12650H (16 threads), gigabit Ethernet, direct cable to the Pi \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{setup}
+\caption{The test board: a Raspberry~Pi~5 with an active cooler (fan and heatsink), beside the client laptop.}
+\label{fig:setup}
+\end{figure}
+
+A small C probe measured pointer-chasing latency at each cache level, the round trip of one cache line between two cores, the throughput of atomic operations on one shared line with one to four threads, the cost of hashing a key and memory bandwidth (Table~\ref{tab:hw}).
+
+\begin{table}[t]
+\caption{Measured Properties of the Raspberry Pi 5 (BCM2712)}
+\label{tab:hw}
+\centering
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Measurement & Result \\
+\midrule
+Load latency: L1 / L2 / L3 & 1.67 / 4.8 / 12.8--22.3\,ns \\
+Load latency: DRAM & 107--119\,ns \\
+Cache-line round trip between two cores & 143--149\,ns \\
+\texttt{fetch\_add} on one line, 1 thread & 184.5\,M/s \\
+\texttt{fetch\_add} on one line, 2--4 threads (total) & 35.3--35.7\,M/s \\
+Uncontended compare-and-swap & 5.84\,ns \\
+Hash of a 16\,B key: FNV-1a / CRC32C & 15.0 / 2.27\,ns \\
+Total \texttt{memcpy} bandwidth$^{*}$, 1 / 4 cores & 10.2 / 8.4\,GB/s \\
+\bottomrule
+\multicolumn{2}{@{}p{0.95\columnwidth}@{}}{\footnotesize $^{*}$Sum over all threads, counting bytes read and written. The total falls slightly as cores are added: one core already saturates memory.}
+\end{tabular}
+\end{table}
+
+Three rules follow. First, sharing written data is expensive: under the cache-coherence protocol~\cite{primer}, every line that one core writes and another reads must move between them, at about 350 cycles, and a shared counter becomes five times slower as soon as two cores use it. Written data should therefore stay private to one core, and cores should share only what they read. Second, DRAM is 70 times slower than L1, and the memory system gives no more total bandwidth to four cores than to one. With 100,000 keys the entries and index take about 10\,MB, five times the L3, so a lookup costs two dependent DRAM misses (the index slot, then the entry). Those misses must be overlapped rather than waited for. Third, a profile of a simple single-threaded server showed that 74\% of the CPU time of an unpipelined GET is spent in the Linux network stack and only 4.4\% in the lookup itself. By Amdahl's law~\cite{amdahl},
+\begin{equation}
+S = \frac{1}{(1-f) + f/s},
+\end{equation}
+speeding up only the user-space part ($f \le 0.26$) can never give more than $1/0.74 = 1.35\times$. The server must therefore use more cores and cross into the kernel less often, not just run a faster lookup.
+
+\subsection{Architecture}
+Fig.~\ref{fig:arch} shows the design. kvpi runs one worker thread per server core, pinned to that core. Through \texttt{SO\_REUSEPORT}, each worker has its own listening socket on the same port, and the kernel spreads incoming connections among them. A connection stays on the worker that accepted it for its whole life, so a request is parsed, executed and answered on one core. There is no accept thread, no queue between threads and no wake-up of another core.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.94\columnwidth]{arch}
+\caption{Architecture of kvpi. Each worker is pinned to one core and runs its own io\_uring loop. All workers share one store split into 64 stripes; any worker can serve any key.}
+\label{fig:arch}
+\end{figure}
+
+The workers share one store. We considered the alternative used by Dragonfly, in which each core owns part of the data and forwards other requests to the owner. On this board, a forwarded request must wake another core, which costs microseconds, and with four cores three quarters of all keys would be remote. A shared read, in contrast, costs nothing extra if it writes nothing. A write touches up to three lines (the stripe's sequence word, the index slot and the entry); when another core wrote that stripe last, moving them costs about 0.4\us, roughly 7\% of a 6\us request, and nothing when the same core wrote it last. The hardware therefore favours shared data, provided that reads never write shared memory.
+
+\subsection{Striped Sequence Locks}
+The store is split into 64 stripes, selected by the key's hash. Each stripe is a complete engine instance (index, memory arena and free lists) with one sequence word on its own 64-byte cache line, which serves both as the writers' lock and as the readers' sequence lock (Fig.~\ref{fig:seqlock}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\columnwidth]{seqlock}
+\caption{The protocol of one stripe. A writer takes the stripe with one compare-and-swap; a reader only reads the sequence word and retries if it changed.}
+\label{fig:seqlock}
+\end{figure}
+
+A writer turns the sequence from even to odd with a compare-and-swap followed by a release fence, so none of its later stores can become visible before the odd value. It then changes the index and the entry, and publishes the next even value with a release store. A reader loads the sequence with acquire ordering, looks up the key, copies the value straight into the connection's reply buffer, issues an acquire fence and reads the sequence again. The fence matters: an acquire load on the second read alone would not stop the data loads before it from being reordered after it. If the sequence is unchanged, the copy is valid; otherwise the reply is rolled back and the read is retried. On ARMv8 the read path therefore costs one acquire load and one load-load barrier (DMB~ISHLD), but no atomic read-modify-write, so readers still write nothing shared. This is the fence-based seqlock that Boehm analyses~\cite{boehm}.
+
+One caveat applies. The data loads between the two sequence reads are plain loads that race with the writer, which is formally a data race, and undefined behaviour, in the C11 memory model. Like the Linux kernel's seqlocks, kvpi relies on the compiler and the hardware not to give these loads any effect beyond returning possibly stale bytes. To make that safe in practice, every access inside the window is bounds-checked against the arena, so a racing reader can never fault, and no value is used until the second sequence check has passed. The stress test of Section~\ref{sec:correct} exercises this path heavily, but a test cannot prove the ordering correct; making the copies relaxed atomic loads would remove the data race formally, at some cost in speed.
+
+Keeping reads free of shared writes needed care elsewhere too. A least-recently-used (LRU) timestamp updated on every read would turn each GET into a shared write, so kvpi stores the access time in seconds and refreshes it, with a compare-and-swap, only when the second changes; a hot key costs at most one line transfer per second. Per-worker statistics are kept 128 bytes apart, and the engine has no global counters.
+
+\subsection{Work Inside One Core}
+\textbf{Batched prefetch.} When a read from the network holds several pipelined requests, kvpi parses up to 64 of them, hashes every key, prefetches each key's stripe word and index slot, then prefetches every entry those slots point to, and only then executes the commands in order. The Cortex-A76 can keep many cache misses outstanding, so the misses of a whole batch overlap. By Little's law~\cite{little}, $L = X \cdot W$: with a fixed miss latency $W$, throughput $X$ grows with the number of misses in flight $L$. This is the same idea a GPU uses when it switches between many threads to hide memory latency, applied on the CPU to independent requests.
+
+\textbf{Hardware hashing.} The A76 has CRC32C instructions that consume eight bytes each. kvpi hashes keys in two independent CRC lanes, so both run in parallel in the core's integer pipelines, and mixes them with a 64-bit finaliser. A 16-byte key costs 2.27\,ns instead of 15.0\,ns.
+
+\textbf{A lean parser.} The protocol parser reads lengths with plain digit loops, skips values by their declared length and recognises the command name as a single 64-bit integer, so dispatch is a switch on a number rather than a series of string comparisons.
+
+\subsection{The Kernel Path}
+\label{sec:kernel}
+Each worker owns an io\_uring instance created with the single-issuer and deferred-task-run options, so that completion work runs only when the worker asks for it. Each connection has one multishot receive that takes buffers from a ring the worker refills, and every loop pass ends with one call that submits all replies and waits for new data. Two operating-system settings also helped: bypassing firewall connection tracking on the benchmark interfaces, and freeing packet buffers on the current core (\texttt{skb\_defer\_max=0}). Both were applied to every server we compared, and are not credited to kvpi.
+
+The Pi's Ethernet controller has a single receive queue, and all its interrupt work runs on cpu0. When kvpi had a worker pinned there, that worker competed with the network stack and its connections stalled. kvpi therefore takes its cores from cpu3 downwards and leaves cpu0 to the network when it can.
+
+\subsection{Memory}
+Values live in a memory arena that is reserved once and divided into size classes, so no memory is allocated on the request path. Each index slot is one 64-bit word holding an 11-bit tag from the hash, which rejects almost every wrong slot without touching the entry, an expiry flag, the LRU time and a 40-bit reference. When an index table grows, the old one may still be in use by a reader on another core; kvpi frees it through QSBR once every worker has passed a quiescent point in its event loop. Values of 8\,KiB or more are kept in reference-counted blocks and sent with \texttt{sendmsg} directly from the block, which removes one full copy of the data.
+
+\subsection{What Did Not Help}
+Several well-known techniques were implemented and measured, and rejected because they did not pay on this board (Table~\ref{tab:rejected}). The common thread is that, with only four cores, a core spent on polling or on moving packets is worth more as a worker, and that anything which adds a cross-core interaction per packet costs more than it saves.
+
+\begin{table}[t]
+\caption{Techniques Measured and Rejected}
+\label{tab:rejected}
+\centering
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.36\columnwidth}>{\raggedright\arraybackslash}p{0.56\columnwidth}@{}}
+\toprule
+Technique & Measured effect \\
+\midrule
+Busy-polling (20 and 50\us) & no gain when busy; 1.4--1.9$\times$ the CPU per request for +1\% when not \\
+Kernel submission polling (SQPOLL) & one worker plus its polling thread: 209\,k vs 414\,k req/s for two workers \\
+Receive packet steering & pipelined GET fell from 2.24\,M to 1.69\,M req/s \\
+Receive flow steering & no change \\
+Worker pinned on the NIC core & 1000 connections: 120\,k vs 153\,k req/s \\
+Compiler tuning for the A76 & +0.1\%: the hot path is bound by memory and the kernel \\
+TCP timestamps off & no change \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Correctness}
+\label{sec:correct}
+Speed is only meaningful if the answers are right. A model test runs three million random operations, with values up to 65\,KB, against a reference implementation. A stress test has eight processes hammer 64 hot keys with values that carry their own checksum, so any torn value is caught. The final version (v6) completed 1.81\,M operations with no bad value; in the first multi-core version the same test retried 2,753 of 2.83\,M reads, which shows that the retry path is really exercised. A differential test sends the same random stream of 51 command kinds to Redis~8.12 and kvpi and compares every reply byte for byte. Early in development it found four real bugs, which were fixed; since then, 45 random seeds, the last four run against v6 with 20,000-byte values, have produced no mismatch.
+
+kvpi supports strings, expiry, LRU eviction, lists, hashes, sets and sorted sets, so the commands we benchmark behave exactly as in Redis. This is not feature parity: kvpi has no persistence, replication, scripting, publish/subscribe or transactions. These were switched off or unused in the servers we compared, but some of their bookkeeping remains on Redis's request path, and we did not measure how much it costs.
+
+\section{Results}
+\textbf{Setup.} We ran two kinds of experiment. In the first, the client ran on the Pi itself (loopback), so the four cores had to be shared between the server and our load generator: one server core with a two-core client, or two server cores with the other two (``2+2''). We wrote the load generator in C because redis-benchmark rounds its timings and ran out of speed before the servers did. It speaks both RESP and memcached's text protocol, so each server was tested in its own protocol with the same keys, values, mixes and pipeline depths. In the second kind, the client ran on a laptop connected to the Pi by a direct gigabit cable, so it no longer took any of the Pi's cores.
+
+Every server ran with its best thread setting for the cores it had, and the same operating-system settings were applied to all of them. Each result is the median of three runs (six in the four-core Ethernet comparison), and the board never throttled. Unless we say otherwise, there were 100,000 keys of 16 bytes with 32-byte values, skewed keys followed the YCSB Zipf generator~\cite{ycsb}, and requests were sent either one at a time per connection (unpipelined, P=1) or in batches of 16 (P=16). Alongside throughput we report the server's CPU time per request. It shows how efficient a server is even when the client or the network, not the server, sets the pace.
+
+\textbf{How much the runs varied.} On loopback, repeated runs of the same test never differed by more than 0.6\% for any step in Fig.~\ref{fig:ladder}, so gains of a few percent there are real, while the 0.1\% from compiler tuning is noise. Over Ethernet most results also agreed to within about 1\%, but a few did not, so Figs.~\ref{fig:eth} and~\ref{fig:cores} show the fastest and slowest run as whiskers. Pipelined runs of Redis and Valkey fell into two groups, probably depending on how the connections were spread over their I/O threads, and kvpi's unpipelined SET runs varied widely (Section~\ref{sec:busy}).
+
+\subsection{What Each Optimisation Added}
+Fig.~\ref{fig:ladder} shows how pipelined GET throughput on one core grew as each optimisation was added. The biggest single step came from the parser (+21\%): with 16 requests arriving in each read, handling strings had become more expensive than hashing. Batched prefetching then added 15\% for GET and 19\% for SET; SET gains more because each SET touches three cache lines. Without pipelining, the same changes added only 2.3\%. That is well within what Amdahl's law allows: when three quarters of each request is spent in the kernel, user-space work can gain at most 1.35$\times$. The unpipelined gains came from the kernel path instead, with 12.5\% from multishot receive and 8.4\% and 3.8\% from the two operating-system settings.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{ladder}
+\caption{Pipelined GET throughput on one server core as each optimisation was added on top of the previous one.}
+\label{fig:ladder}
+\end{figure}
+
+\subsection{Scaling and Efficiency}
+Fig.~\ref{fig:scaling} shows what happens when a second server core is added. It comes from an early session, with kvpi's first io\_uring version and before the operating-system settings of Section~\ref{sec:kernel} were applied, so all of its numbers are lower than in later tables; every server in it was measured under the same conditions. The client used the same two cores (cpu0 and cpu1) in both runs, so it is not what changed. kvpi's throughput rose 2.10$\times$. We count this as linear scaling, not a true superlinear gain: on loopback, part of the kernel's TCP work for each connection runs on the server's cores, and how that work is split shifts with the core layout. The point is that the second worker brought no extra communication with it. Redis and Valkey gained less than 10\%, because one thread still executes every command. Dragonfly gained 1.68$\times$ but started lower, because hopping between threads costs it time on every request.
+
+Memcached is the strongest competitor in this test because, like kvpi, it executes commands on every core over one shared table. Table~\ref{tab:matrix} compares it with kvpi and Redis in a single later session. Memcached scales just as linearly, 2.05$\times$ from one core to two, and with two cores it serves 293,000 unpipelined GETs per second, more than any other baseline. (In this session kvpi's two-core result was 1.91$\times$ its one-core result, held back by the client, which was fully busy while kvpi's cores were not.) kvpi still serves 1.42$\times$ as many requests as memcached, and the CPU column shows why: memcached needs 6.8\us of CPU per request, kvpi 4.8\us. With pipelining the gap grows to 2.8--4.3$\times$, because kvpi shares the cost of each kernel crossing and each memory miss across the whole batch.
+
+\begin{table}[t]
+\caption{kvpi, memcached and Redis in One Session (Loopback), req/s [Server CPU $\mu$s per Request]}
+\label{tab:matrix}
+\centering
+\renewcommand{\arraystretch}{1.1}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Setting & kvpi & memcached & Redis \\
+\midrule
+1 core, GET, P=1 & 217.7\,k [4.6] & 143.2\,k [7.0] & 164.2\,k [6.1] \\
+1 core, GET, P=16 & 1.91\,M [0.5] & 0.63\,M [1.6] & 0.96\,M [1.0] \\
+1 core, SET, P=16 & 2.10\,M [0.5] & 0.54\,M [1.9] & 0.80\,M [1.3] \\
+2 cores, GET, P=1 & 415.5\,k$^{*}$ [4.8] & 293.4\,k [6.8] & 177.1\,k [6.7] \\
+2 cores, SET, P=1 & 401.6\,k$^{*}$ [4.9] & 252.9\,k [7.9] & 168.5\,k [7.3] \\
+2 cores, GET, P=16 & 3.59\,M [0.6] & 1.29\,M [1.5] & 1.56\,M [1.2] \\
+2 cores, SET, P=16 & 3.32\,M [0.6] & 0.77\,M [2.5] & 1.13\,M [1.8] \\
+\bottomrule
+\multicolumn{4}{@{}p{0.95\columnwidth}@{}}{\footnotesize $^{*}$The two-core client was fully busy, so these are lower bounds for kvpi.}
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{scaling}
+\caption{Unpipelined GET throughput on one and two server cores (loopback, early session), with the speed-up from one core to two.}
+\label{fig:scaling}
+\end{figure}
+
+CPU time per request (Fig.~\ref{fig:cpureq}) tells the same story. None of the multi-threaded servers uses less CPU per request than single-threaded Redis, and their cost grows as they add cores: Valkey needs 6.7\us per request on one core, 12.3\us on two and 15.5\us on three. Every hand-off between their threads pays the core-to-core costs of Table~\ref{tab:hw}. kvpi stays between 4.6 and 7.2\us at every core count.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{cpureq}
+\caption{Server CPU time per unpipelined GET on two cores (loopback).}
+\label{fig:cpureq}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{ethernet}
+\caption{kvpi on three cores against Redis and Valkey on four, over gigabit Ethernet. Bars: median of six runs; whiskers: fastest and slowest run.}
+\label{fig:eth}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{cores}
+\caption{Throughput against the number of server cores over Ethernet, with the remaining cores idle (solid lines, filled markers) or running background jobs (dashed lines, hollow markers). Points: median of three runs; whiskers: fastest and slowest run.}
+\label{fig:cores}
+\end{figure*}
+
+\subsection{Beyond GET}
+On two cores we ran 14 workloads: 90/10 and 50/50 mixes of GET and SET, skewed (Zipf 0.99) keys, 1\,KiB and 16\,KiB values, a TTL on every write, 1000 connections, and 10\,M keys. In 13 of them kvpi beat the best of the six other servers, by 1.23--2.85$\times$. Unpipelined, its lead was 1.23--1.56$\times$, and the closest competitor was always memcached; pipelined, the lead was 1.95--2.85$\times$, over Valkey, Redis or memcached. On the pipelined 90/10 mix, for example, kvpi served 3.52\,M requests per second, Valkey 1.43\,M and memcached 1.21\,M. Skewed traffic actually made kvpi faster (3.96\,M against 3.52\,M): when nobody writes a hot key, every core can keep its own copy of that key's cache line.
+
+With 1000 connections open, Little's law predicts a mean latency of $1000/231{,}000 = 4.3$\,ms at kvpi's throughput, and the measured p99 was 5.2\,ms. Memcached served 187,000 requests per second with a p99 of 5.8\,ms. Redis and Valkey, where every request waits for the one command thread, had p99 latencies of 10--20\,ms.
+
+Memcached won the fourteenth workload, 16\,KiB values, with 79,700 requests per second against kvpi's 73,800, and it used less CPU doing so: 25.0\us per request against 27.0\us. Both servers are held back by memory bandwidth here. An earlier version of kvpi moved each value through memory about six times. Sending large values straight from where they are stored raised its throughput by 35\%, but memcached still does less work per large value, and we have not yet profiled why. Small values tell the opposite story: with 10\,M keys kvpi used 690\,MB, the least of all seven servers, against 1,214\,MB for memcached and 1,046\,MB for Redis.
+
+The other five servers were measured in an earlier session with the same harness and settings. kvpi and Redis, re-run alongside memcached, matched their earlier results to within 1\%.
+
+\subsection{Four Cores over Ethernet}
+With the client on a separate machine, every server could finally use all four cores. Two limits appeared that apply to every server alike. Without pipelining, the Pi's Ethernet controller is the bottleneck: it has a single receive queue, so all its interrupt work lands on cpu0, and no server got past about 160,000--220,000 requests per second. With pipelining, the gigabit link itself becomes the limit, at about 2.2\,M requests per second. kvpi ran three workers on cpu1--3 and left cpu0 to the network; Redis and Valkey used all four cores (Fig.~\ref{fig:eth}).
+
+Pipelined, kvpi was 1.25--1.9$\times$ faster while using one core fewer; for GET it served 1.98\,M requests per second, against 1.02\,M for Redis and 1.09\,M for Valkey. Unpipelined, all three servers hit the same interrupt-core ceiling, but kvpi got there with 7.7\us of CPU per GET, against 13.1\us for Redis and 18.9\us for Valkey, so it delivers the same service with about half the processor. With 1\,KiB values every server filled the link.
+
+\subsection{Fewer Cores, and Other Programs on the Board}
+\label{sec:busy}
+A cache on a small board rarely has the machine to itself, so we also gave kvpi, Redis and Valkey one, two, three and four cores over Ethernet. For one to three cores we ran each test twice: once with the remaining cores idle, and once with each of them running a background job that does integer work and copies 16\,MiB buffers (Fig.~\ref{fig:cores}).
+
+With the other cores idle, kvpi on one core was 1.23--1.26$\times$ faster than Redis and Valkey unpipelined and 1.9$\times$ faster pipelined. With two cores it already reached the limits of the link and of the interrupt core, which Redis and Valkey only approached with three. With the other cores busy, every server lost between half and three quarters (49--74\%) of its unpipelined throughput on one or two cores.
+
+To find out why, we kept kvpi on one core and changed the background job (Fig.~\ref{fig:hog}). Jobs that only compute made no difference: the server has its own core, and its private L1 and L2 caches shield it. Jobs that copy memory cost up to 73\%, more with every additional copying core, and the server's CPU time per request rose from 6.3 to 23.3\us. These jobs flush the shared 2\,MiB L3 cache and fill the memory bus, which, as Table~\ref{tab:hw} showed, a single core can already saturate. Separate cores do not mean separate memory.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{hogab}
+\caption{kvpi on one core with different background jobs on the other three. Only jobs that copy memory slow it down.}
+\label{fig:hog}
+\end{figure}
+
+Under this interference kvpi held up best once it had more than one core. On two cores it kept 56\% of its idle pipelined throughput, against 28\% for Redis and 41\% for Valkey; on three cores it kept 98\%, against 61\% and 82\%. These numbers compare the servers fairly within each configuration, because all three faced the same background jobs, but they should not be compared across core counts. With one server core there are three background jobs and with three server cores only one, and at three cores kvpi's idle throughput is already close to the link's limit, which makes its loss look smaller. Fig.~\ref{fig:hog} is the controlled experiment.
+
+One result we cannot yet explain. In the same experiment, kvpi's unpipelined SET runs on three idle cores ranged from 138,000 to 161,000 requests per second (149,000 median), and on two cores from 102,000 to 208,000, while Redis, also limited to cpu1--3, reached 206,000. In the four-core comparison of Fig.~\ref{fig:eth}, where Redis used all four cores, cpu0 included, SET was a tie at about 160,000. kvpi's workers were not fully busy in these runs, so CPU time is not the limit. Two explanations are possible: \texttt{SO\_REUSEPORT} may spread the connections unevenly over the workers, or cache lines may be bouncing between cores on the stripes being written. A cache-line contention profile (\texttt{perf c2c}) would tell the two apart.
+
+\section{Conclusion and Future Work}
+On the Raspberry~Pi~5, the right parallel design for a key-value cache follows from a few measured costs: sharing written data is expensive, DRAM is far slower than the caches, and the kernel dominates small requests. kvpi keeps each request on one core, lets reads write nothing shared, overlaps memory misses in batches, hashes in hardware and crosses into the kernel once per batch. It scales 2.1$\times$ from one core to two, uses less CPU per small request than every server we compared, leads the best of six other servers in 13 of 14 workloads by 1.23--2.85$\times$, and over Ethernet serves up to 1.9 times the pipelined throughput of Redis and Valkey with one core fewer. Memcached, which like kvpi executes commands on every core over one shared table, scales as linearly and is its closest rival, and with 16\,KiB values it is faster and uses less CPU per request. Equally useful are the negative results: busy-polling, kernel polling threads and packet steering all cost more than they saved on four cores, and the biggest remaining threat is not other programs' CPU use but their use of the shared cache and memory.
+
+The study has limits. kvpi lacks persistence, replication and scripting, so it is not yet a full replacement for Redis, and the comparison covers one board.
+
+The next steps follow from these limits: add persistence, replication and scripting, each measured on and off against Redis and Valkey to see what these features cost every server; find out why memcached handles large values with less CPU; make the seqlock data reads formally race-free and measure the cost; profile the unstable SET results with \texttt{perf c2c}; return memory to the system when values shrink; compare several index tags at once with NEON; and repeat the four-core comparison with a network card that has several receive queues.
+
+\begin{thebibliography}{10}
+\bibitem{redis} Redis Ltd., ``Redis,'' ver.~8.12.0. Accessed: Nov. 28, 2026. [Online]. Available: \url{https://github.com/redis/redis}
+\bibitem{valkey} Valkey Contributors (Linux Foundation), ``Valkey,'' ver.~9.2.1. Accessed: Nov. 28, 2026. [Online]. Available: \url{https://github.com/valkey-io/valkey}
+\bibitem{dragonfly} DragonflyDB Ltd., ``Dragonfly,'' ver.~2.1. Accessed: Nov. 27, 2026. [Online]. Available: \url{https://github.com/dragonflydb/dragonfly}
+\bibitem{memcached} B. Fitzpatrick, ``Distributed caching with memcached,'' \emph{Linux J.}, vol.~2004, no.~124, p.~5, Aug. 2004.
+\bibitem{fbmemcache} R. Nishtala \emph{et al.}, ``Scaling Memcache at Facebook,'' in \emph{Proc. 10th USENIX Symp. Netw. Syst. Des. Implement. (NSDI)}, Lombard, IL, USA, 2013, pp. 385--398.
+\bibitem{memc3} B. Fan, D. G. Andersen, and M. Kaminsky, ``MemC3: Compact and concurrent MemCache with dumber caching and smarter hashing,'' in \emph{Proc. 10th USENIX Symp. Netw. Syst. Des. Implement. (NSDI)}, Lombard, IL, USA, 2013, pp. 371--384.
+\bibitem{masstree} Y. Mao, E. Kohler, and R. T. Morris, ``Cache craftiness for fast multicore key-value storage,'' in \emph{Proc. 7th ACM Eur. Conf. Comput. Syst. (EuroSys)}, Bern, Switzerland, 2012, pp. 183--196, doi: 10.1145/2168836.2168855.
+\bibitem{keydb} Snap Inc., ``KeyDB,'' ver.~6.3.4. Accessed: Nov. 28, 2026. [Online]. Available: \url{https://github.com/Snapchat/KeyDB}
+\bibitem{garnet} Microsoft Research, ``Garnet,'' ver.~2.2.14. Accessed: Nov. 28, 2026. [Online]. Available: \url{https://github.com/microsoft/garnet}
+\bibitem{faster} B. Chandramouli, G. Prasaad, D. Kossmann, J. Levandoski, J. Hunter, and M. Barnett, ``FASTER: A concurrent key-value store with in-place updates,'' in \emph{Proc. ACM SIGMOD Int. Conf. Manage. Data}, Houston, TX, USA, 2018, pp. 275--290, doi: 10.1145/3183713.3196898.
+\bibitem{mica} H. Lim, D. Han, D. G. Andersen, and M. Kaminsky, ``MICA: A holistic approach to fast in-memory key-value storage,'' in \emph{Proc. 11th USENIX Symp. Netw. Syst. Des. Implement. (NSDI)}, Seattle, WA, USA, 2014, pp. 429--444.
+\bibitem{cphash} Z. Metreveli, N. Zeldovich, and M. F. Kaashoek, ``CPHash: A cache-partitioned hash table,'' in \emph{Proc. 17th ACM SIGPLAN Symp. Princ. Pract. Parallel Program. (PPoPP)}, New Orleans, LA, USA, 2012, pp. 319--320, doi: 10.1145/2145816.2145874.
+\bibitem{seqlock} C. Lameter, ``Effective synchronization on Linux/NUMA systems,'' presented at the Gelato Federation Meeting, San Jose, CA, USA, 2005.
+\bibitem{boehm} H.-J. Boehm, ``Can seqlocks get along with programming language memory models?'' in \emph{Proc. ACM SIGPLAN Workshop Memory Syst. Perform. Correctness (MSPC)}, Beijing, China, 2012, pp. 12--20, doi: 10.1145/2247684.2247688.
+\bibitem{rcu} P. E. McKenney and J. D. Slingwine, ``Read-copy update: Using execution history to solve concurrency problems,'' in \emph{Proc. Int. Conf. Parallel Distrib. Comput. Syst. (PDCS)}, Las Vegas, NV, USA, 1998, pp. 509--518.
+\bibitem{iouring} J. Axboe, ``Efficient IO with io\_uring,'' 2019. Accessed: Nov. 28, 2026. [Online]. Available: \url{https://kernel.dk/io_uring.pdf}
+\bibitem{primer} V. Nagarajan, D. J. Sorin, M. D. Hill, and D. A. Wood, \emph{A Primer on Memory Consistency and Cache Coherence}, 2nd~ed. (Synthesis Lectures on Computer Architecture). Cham, Switzerland: Springer, 2020, doi: 10.1007/978-3-031-01764-3.
+\bibitem{amdahl} G. M. Amdahl, ``Validity of the single processor approach to achieving large scale computing capabilities,'' in \emph{Proc. AFIPS Spring Joint Comput. Conf.}, Atlantic City, NJ, USA, Apr. 1967, pp. 483--485, doi: 10.1145/1465482.1465560.
+\bibitem{little} J. D. C. Little, ``A proof for the queuing formula: $L = \lambda W$,'' \emph{Oper. Res.}, vol.~9, no.~3, pp. 383--387, 1961, doi: 10.1287/opre.9.3.383.
+\bibitem{ycsb} B. F. Cooper, A. Silberstein, E. Tam, R. Ramakrishnan, and R. Sears, ``Benchmarking cloud serving systems with YCSB,'' in \emph{Proc. 1st ACM Symp. Cloud Comput. (SoCC)}, Indianapolis, IN, USA, 2010, pp. 143--154, doi: 10.1145/1807128.1807152.
+\end{thebibliography}
+
+\end{document}

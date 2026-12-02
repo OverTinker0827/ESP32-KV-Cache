@@ -1,0 +1,4 @@
+tag,server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req
+p12_3c_idle,valkey,zipf90_P16,1,1588309,955.8,1342.3,1552.7,298,0,302,1.90
+p12_3c_idle,valkey,zipf90_P16,2,1583954,958.0,1348.5,1563.5,303,0,304,1.92
+p12_3c_idle,valkey,zipf90_P16,3,1586185,955.8,1354.8,1574.3,303,0,305,1.92

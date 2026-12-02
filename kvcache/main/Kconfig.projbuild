@@ -20,7 +20,14 @@ menu "ESP32 KV Cache"
             bool "basic: task per client, copying parser, one send() per reply"
         config KV_SERVER_OPT
             bool "opt: select() event loop, zero-copy parser, batched replies"
+        config KV_SERVER_SPI
+            bool "spi: ESP8266 WiFi co-processor over SPI (radio off on this chip)"
     endchoice
+
+    config KV_SPI_HZ
+        int "SPI clock to the ESP8266 (Hz)"
+        depends on KV_SERVER_SPI
+        default 16000000
 
     choice KV_CORES
         prompt "Multicore model (opt server only)"

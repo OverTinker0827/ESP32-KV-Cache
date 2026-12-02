@@ -1,0 +1,4 @@
+tag,server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req
+p12_4c_idle,valkey,mix90_P16,1,1028538,1486.0,1779.4,1920.4,180,0,407,3.96
+p12_4c_idle,valkey,mix90_P16,2,1545112,984.9,1351.7,1545.5,280,0,398,2.58
+p12_4c_idle,valkey,mix90_P16,3,1541858,984.9,1351.7,1626.1,281,0,402,2.61

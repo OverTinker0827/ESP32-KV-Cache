@@ -576,6 +576,20 @@ void kv_prefetch_entry(kv_t *kv, uint64_t h)
     if (s != EMPTY && S_TAG(s) == TAG_OF(h)) __builtin_prefetch(E(kv, REF(s)));
 }
 
+/* visit every live (unexpired) entry; writer side, stripe lock held (snapshots, replication sync) */
+void kv_foreach(kv_t *kv, void (*fn)(void *arg, const uint8_t *k, size_t kl, const kv_val_t *v), void *arg)
+{
+    for (uint64_t i = 0; i <= kv->mask; i++) {
+        uint64_t s = kv->idx[i];
+        if (s == EMPTY) continue;
+        ehdr_t *e = E(kv, REF(s));
+        if (expired(e_expire(e))) continue;
+        kv_val_t v;
+        fill(e, &v);
+        fn(arg, KEY(e), e->klen, &v);
+    }
+}
+
 void kv_flush(kv_t *kv)
 {
     for (uint64_t i = 0; i <= kv->mask; i++)

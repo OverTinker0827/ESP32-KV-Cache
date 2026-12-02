@@ -735,3 +735,105 @@ Three interleaved passes, rotating order, 2 runs each, median of 6 (`eth_matrix_
 6. Thermal: 47–61 °C, `throttled=0x0` throughout.
 
 Raw data: `results/eth_p11/*.csv`, `results/eth_matrix_p11*.log`.
+
+
+---
+
+## Entry P12 — 2026-12-01 — 1, 2, 3 and 4 server cores, with the other cores idle or busy (Ethernet)
+
+### Setup
+- Same link and client as P11 (kvload in WSL on the laptop, direct gigabit cable). OS settings from P11 on for every server.
+- **Server cores are taken from the top:** 1 core = cpu3, 2 = cpu2–3, 3 = cpu1–3, 4 = cpu0–3, so cpu0 (all NIC interrupts) is used last.
+- **"busy":** one `bench/hog.c` process pinned to every core the server does not use. Each loop does ~1 ms of integer work and copies 16 MiB (about 1.4 GB/s per hog), so the core is 100 % busy and the process also competes for the shared L3 and DRAM, like a real background job.
+- kvpi v6 (one worker per core), Redis 8.12 and Valkey 9.2.1 (`--io-threads N`, `taskset` to the same cores). 6 workloads, median of 3 runs. Scripts: `bench/eth_cores.sh`, `bench/eth_hog_ab.sh`; data `results/eth_p12/`, logs `results/eth_cores_p12.log`, `results/eth_hog_ab_p12.log`.
+- The run was interrupted once (session restart) during Redis at 3 cores idle; that configuration was rerun from the start for Redis and Valkey. Temperature 47–66 °C, `throttled=0x0` throughout.
+
+### Results (ops/s, median of 3; [server CPU-µs per request])
+
+| Cores, others | GET P=1 kvpi / Redis / Valkey | mix 90/10 P=16 kvpi / Redis / Valkey |
+|---|---|---|
+| 1, idle | **154,831** [6.30] / 122,843 [7.97] / 126,081 [7.77] | **1,527,710** / 812,634 / 806,025 |
+| 1, busy | **42,388** [23.25] / 34,521 [28.54] / 35,178 [28.07] | **400,562** / 245,986 / 281,372 |
+| 2, idle | **216,698** [6.85] / 134,092 [8.38] / 137,432 [14.59] | **1,949,248** / 1,248,122 / 1,292,539 |
+| 2, busy | **57,208** [10.65] / 46,552 [25.44] / 50,351 [40.39] | **1,089,953** / 345,680 / 532,205 |
+| 3, idle | **216,365** [7.71] / 209,630 [9.70] / 215,309 [13.40] | **1,954,099** / 1,458,951 / 1,523,580 |
+| 3, busy | **218,218** [7.65] / 189,044 [11.47] / 200,373 [12.65] | **1,918,684** / 890,946 / 1,244,037 |
+| 4, idle | 206,663 [10.47] / 202,786 [13.57] / 189,476 [21.16] | **1,955,465** / 1,440,385 / 1,541,858 |
+
+All six workloads (GET, SET, mix 90/10 at P=1; GET, mix 90/10, Zipf 90/10 at P=16) are in `results/eth_p12/`.
+
+### Why "busy" hurts so much: the A/B (`bench/eth_hog_ab.sh`, kvpi on cpu3, GET, median of 2)
+
+| Load on the other cores | GET P=1 | GET P=16 | server µs/req (P=1) |
+|---|---:|---:|---:|
+| none | 154,812 | 1,544,748 | 6.30 |
+| CPU-only hog on cpu0,1,2 (`hog -c`, no memcpy) | 154,593 | 1,547,016 | 6.31 |
+| memory hog on cpu0 only | 118,196 | 1,066,432 | 8.29 |
+| memory hogs on cpu1,2 | 51,855 | 528,545 | 18.98 |
+| memory hogs on cpu0,1,2 | 42,306 | 402,670 | 23.30 |
+
+- **Busy CPUs cost nothing; the whole loss is shared-memory contention.** The other cores streaming 16 MiB copies flush the shared 2 MiB L3 and use most of the DRAM bandwidth (one core alone can saturate it, P1), so each request becomes 3.7× more expensive on the server's own core. It is not the NIC interrupt core: a memory hog on cpu0 alone costs 24 %, two hogs on cpu1–2 cost 67 %.
+
+### What it means
+1. **Idle:** kvpi on 1 core is 1.23–1.26× Redis/Valkey unpipelined and 1.88–1.90× pipelined. At 2 cores kvpi already reaches the link and cpu0-softirq ceiling (217 k unpipelined, 1.95 M pipelined); Redis and Valkey need 3 cores to get near it unpipelined and never reach it pipelined (1.46–1.54 M).
+2. **3 → 4 cores gains nothing for anyone** (single-queue NIC on cpu0, P11); kvpi on 4 cores is slightly worse unpipelined (worker on cpu0).
+3. **Busy, 1 core:** every server falls to 26–37 % of idle; kvpi stays fastest (42 k vs 35 k; 401 k vs 281 k pipelined).
+4. **Busy, 2–3 cores: kvpi degrades least when pipelined.** At 2 cores it keeps 56 % of idle (1.09 M) vs Redis 28 % (346 k) and Valkey 41 %; at 3 cores 98 % vs Redis 61 % and Valkey 82 %. A likely reason (not profiled): Redis's and Valkey's io-thread hand-offs move more cache lines per request, and every miss costs more when DRAM is congested.
+5. **Weak spot found:** unpipelined SET at 3 cores idle: kvpi 148,781 (server only 128 % busy) vs Redis 205,858. kvpi is not CPU-bound there; the cause (connection spread over 3 workers, or wake-up latency) is not yet diagnosed. Mixed 90/10 at the same setting is a tie (157 k vs 162 k).
+
+
+---
+
+## Entry P13 — 2026-12-02 — memcached 1.6.45 added as a baseline (loopback)
+
+### Setup
+- **memcached 1.6.45** (newest release) built from source on the Pi (`-O2 -mcpu=cortex-a76`, libevent 2.1.13), run as `memcached -p 7777 -U 0 -t N -m 4096 -c 10000` with N = server cores.
+- **kvload `-m 1`** speaks the memcached text protocol (`get` / `set <key> 0 <exptime> <bytes>`), same keys, values, pipelining, mixes, Zipf and TTLs as the RESP path. A hit (`VALUE…END`), a miss (`END`) and `STORED` each count as one reply. Smoke test: hits, misses and TTL writes counted correctly, 0 errors.
+- Same harnesses as P8 (core-split matrix, `kvbench.sh`) and P9 (14 workloads on 2+2, `run_workloads.sh`), N1 OS settings on for every server. kvpi v6 and Redis 8.12 rerun in the same session as anchors. Readiness checks in both scripts changed from `redis-cli ping` to "port is listening" so they work for any protocol; workload files carry the tag `p13wl_` so P9/P10 files are not overwritten.
+- Raw data: `results/p13/`. Thermal 46–63 °C, `throttled=0x0`. All runs 0 errors.
+
+### Core-split matrix (ops/s, median of 3; [server CPU-µs per request]; ⚑ = client-limited)
+
+| Setting | kvpi v6 | memcached 1.6.45 | Redis 8.12 |
+|---|---:|---:|---:|
+| 1c GET P=1 | **217,728** [4.59] | 143,154 [6.98] | 164,172 [6.09] |
+| 1c SET P=1 | **216,836** [4.61] | 130,473 [7.67] | 155,393 [6.43] |
+| 1c GET P=16 | **1,913,344** [0.52] | 634,659 [1.57] | 957,292 [1.04] |
+| 1c SET P=16 | **2,098,759** [0.48] | 541,004 [1.85] | 800,824 [1.25] |
+| 2+2 GET P=1 | **415,528** ⚑ [4.81] | 293,392 [6.81] | 177,129 [6.70] |
+| 2+2 SET P=1 | **401,620** ⚑ [4.94] | 252,863 [7.90] | 168,548 [7.27] |
+| 2+2 GET P=16 | **3,585,752** [0.56] | 1,287,620 [1.53] | 1,557,109 [1.23] |
+| 2+2 SET P=16 | **3,320,961** [0.60] | 767,377 [2.54] | 1,134,359 [1.75] |
+| 3+1 GET P=1 | 205,006 ⚑ [6.07] | 201,672 ⚑ [8.22] | 204,539 ⚑ [11.26] |
+| 3+1 GET P=16 | **2,664,924** ⚑ [0.65] | 1,929,507 [1.49] | 1,664,379 [1.24] |
+| 3+1 SET P=16 | **2,252,165** ⚑ [0.69] | 896,287 [3.08] | 1,115,952 [1.77] |
+
+kvpi v6 and Redis match their P8 values within 1 % (kvpi 2+2 GET P=1 415.5 k vs 415.0 k; Redis 177.1 k vs 177.6 k), so the sessions are comparable.
+
+### The 14 workloads, 2+2 (ops/s, median of 3)
+
+| Workload | kvpi v6 | memcached | best of P9 baselines | kvpi / best of all |
+|---|---:|---:|---:|---:|
+| mix 90/10 P=1 | 413,607 | 292,355 | Dragonfly 208,200 | 1.41× (memcached) |
+| mix 90/10 P=16 | 3,522,305 | 1,210,075 | Valkey 1,426,751 | 2.47× (Valkey) |
+| mix 50/50 P=1 | 407,097 | 280,675 | Dragonfly 212,381 | 1.45× (memcached) |
+| mix 50/50 P=16 | 3,362,120 | 1,058,505 | Valkey 1,250,192 | 2.69× (Valkey) |
+| Zipf 90/10 P=1 | 409,630 | 314,587 | Dragonfly 209,292 | 1.30× (memcached) |
+| Zipf 90/10 P=16 | 3,962,455 | 1,785,248 | Valkey 1,460,175 | 2.22× (memcached) |
+| Zipf 50/50 P=1 | 404,166 | 295,136 | Dragonfly 204,247 | 1.37× (memcached) |
+| Zipf 50/50 P=16 | 3,781,982 | 1,328,304 | Valkey 1,287,585 | 2.85× (memcached) |
+| 1 KiB values P=1 | 363,992 | 267,194 | Dragonfly 172,226 | 1.36× (memcached) |
+| **16 KiB values P=1** | 73,797 [27.0 µs] | **79,678** [25.0 µs] | Valkey 56,322 | **0.93× (memcached wins)** |
+| SET with EX, 50/50 P=1 | 397,679 | 279,831 | Dragonfly 193,903 | 1.42× (memcached) |
+| 1000 connections P=1 (p99) | 231,017 ⚑ (5.2 ms) | 187,345 (5.8 ms) | KeyDB 140,742 | 1.23× (memcached) |
+| 10 M keys GET P=1 | 414,102 | 264,960 | Dragonfly 218,461 | 1.56× (memcached) |
+| 10 M keys GET P=16 | 3,038,744 | 1,170,483 | Redis 1,557,108 | 1.95× (Redis) |
+
+Memory (RSS after loading): 10 M keys kvpi **690 MB** vs memcached 1,214 MB; 20 k × 16 KiB kvpi 349 MB vs memcached 351 MB.
+
+### What it means
+1. **memcached is the strongest unpipelined baseline.** It runs commands on every core with fine-grained locks and scales 2.05× from 1 to 2 cores (143 k → 293 k), as linearly as kvpi. With it, the best baseline at 2+2 unpipelined rises from Dragonfly's ~210 k to ~280–315 k.
+2. **kvpi still leads in 13 of 14 workloads**, but by 1.23–2.85× instead of 1.65–2.98×: 1.23–1.56× unpipelined, 1.95–2.85× pipelined.
+3. **memcached wins 16 KiB values by 8 %** (79.7 k vs 73.8 k) at less CPU per request (25.0 vs 27.0 µs). Both are bound by memory bandwidth there; why memcached needs less CPU per large value has not been profiled.
+4. **memcached is the least efficient per request of the fast servers:** 6.8–8.2 µs unpipelined at any core count (kvpi 4.6–4.9 µs, Redis 6.1–6.7 µs on 1–2 cores), and pipelined it gains little (1c P=16: 635 k vs kvpi 1.91 M); the reason (its per-request path, locking) has not been profiled.
+5. **Memory:** for small values memcached uses 1.76× kvpi's memory at 10 M keys (its 48-byte item header plus slab rounding).

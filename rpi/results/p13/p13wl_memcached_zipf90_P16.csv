@@ -1,0 +1,4 @@
+server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req,rss_kb
+memcached,zipf90_P16,1,1781775,406.5,938.3,1110.7,105,0,199,1.12,16640
+memcached,zipf90_P16,2,1785248,405.6,940.4,1007.9,103,0,199,1.11,16640
+memcached,zipf90_P16,3,1787170,405.6,938.3,982.6,103,0,199,1.12,16640

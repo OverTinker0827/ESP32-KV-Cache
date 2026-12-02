@@ -20,3 +20,9 @@ firmware/*.bin
 spilink/**/wifi_creds.h
 spilink/**/sdkconfig
 spilink/**/sdkconfig.old
+
+# deck build dependencies
+node_modules/
+
+# intermediate file written by docs/pagp_report/build_pdf.py
+docs/pagp_report/_report.html

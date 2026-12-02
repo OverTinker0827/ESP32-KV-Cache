@@ -1,0 +1,4 @@
+server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req,rss_kb
+kvpi6,zipf50_P16,1,3712998,214.9,265.7,335.6,183,0,200,0.54,41952
+kvpi6,zipf50_P16,2,3822472,201.4,319.7,353.9,189,0,200,0.52,41952
+kvpi6,zipf50_P16,3,3781982,209.5,343.4,372.4,189,0,200,0.53,41952

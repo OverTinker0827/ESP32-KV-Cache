@@ -1,0 +1,4 @@
+tag,server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req
+p12_2c_busy,redis,mix90_P16,1,343659,4473.5,6111.0,7052.2,88,0,166,4.84
+p12_2c_busy,redis,mix90_P16,2,345680,4463.2,6125.1,6971.2,84,0,166,4.80
+p12_2c_busy,redis,mix90_P16,3,346017,4452.9,6111.0,7233.7,84,0,166,4.80

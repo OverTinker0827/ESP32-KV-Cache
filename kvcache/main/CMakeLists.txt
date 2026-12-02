@@ -12,13 +12,15 @@ endif()
 
 if(CONFIG_KV_SERVER_BASIC)
     list(APPEND srcs server_basic.c)
+elseif(CONFIG_KV_SERVER_SPI)
+    list(APPEND srcs server_spi.c)
 else()
     list(APPEND srcs server_opt.c)
 endif()
 
 idf_component_register(SRCS ${srcs}
                        INCLUDE_DIRS "."
-                       PRIV_REQUIRES esp_wifi esp_netif nvs_flash esp_timer lwip freertos heap esp_driver_gptimer vfs)
+                       PRIV_REQUIRES esp_wifi esp_netif nvs_flash esp_timer lwip freertos heap esp_driver_gptimer vfs esp_driver_spi esp_driver_gpio)
 
 # WiFi credentials come from the git-ignored ../../wifi_secrets.json (never from sdkconfig)
 set(SECRETS "${CMAKE_CURRENT_LIST_DIR}/../../wifi_secrets.json")

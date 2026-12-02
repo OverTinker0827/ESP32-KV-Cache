@@ -1,0 +1,196 @@
+os_on: notrack=4 skb_defer_max=0 rps=0 eee=disabled
+#### cores=1 (cpu3-3) others=idle (0,1,2) %Cpu(s):  2.4 us,  0.0 sy,  0.0 ni, 97.6 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+## p12_1c_idle kvpi6 started kvpi6 on cpus 3-3 pid 32530 00:34:44 temp=47.7'C throttled=0x0
+   kvpi6      get_P1           154831 ops/s (spread  3.6%)  p50  1929.3 p99   2252.3 us  srv  98%  6.30 us/req  cli  274%  err 0
+   kvpi6      set_P1           153741 ops/s (spread  0.5%)  p50  1938.2 p99   2331.7 us  srv  98%  6.37 us/req  cli  283%  err 0
+   kvpi6      mix90_P1         151801 ops/s (spread  0.7%)  p50  1947.2 p99   2617.3 us  srv  97%  6.38 us/req  cli  291%  err 0
+   kvpi6      get_P16         1536120 ops/s (spread  0.2%)  p50   989.5 p99   1402.6 us  srv  98%  0.64 us/req  cli  265%  err 0
+   kvpi6      mix90_P16       1527710 ops/s (spread  7.5%)  p50   996.4 p99   1412.3 us  srv  99%  0.65 us/req  cli  276%  err 0
+   kvpi6      zipf90_P16      1587404 ops/s (spread  9.5%)  p50   923.2 p99   1633.6 us  srv  95%  0.59 us/req  cli  314%  err 0
+   kvpi6 rss 45680 KiB
+## p12_1c_idle redis started redis on cpus 3-3 pid 33248 00:36:26 temp=53.2'C throttled=0x0
+   redis      get_P1           122843 ops/s (spread  0.5%)  p50  2342.5 p99   4050.4 us  srv  98%  7.97 us/req  cli  227%  err 0
+   redis      set_P1           116509 ops/s (spread  3.4%)  p50  2481.8 p99   3903.4 us  srv  97%  8.35 us/req  cli  261%  err 0
+   redis      mix90_P1         119667 ops/s (spread  0.6%)  p50  2419.5 p99   3903.4 us  srv  98%  8.18 us/req  cli  274%  err 0
+   redis      get_P16          847856 ops/s (spread  1.6%)  p50  1812.6 p99   2337.1 us  srv  99%  1.17 us/req  cli  152%  err 0
+   redis      mix90_P16        812634 ops/s (spread  0.2%)  p50  1894.0 p99   2442.0 us  srv  99%  1.22 us/req  cli  161%  err 0
+   redis      zipf90_P16       860683 ops/s (spread  0.1%)  p50  1783.5 p99   2299.6 us  srv  99%  1.15 us/req  cli  166%  err 0
+   redis rss 20944 KiB
+## p12_1c_idle valkey started valkey on cpus 3-3 pid 33972 00:38:08 temp=56.5'C throttled=0x0
+   valkey     get_P1           126081 ops/s (spread  0.2%)  p50  2273.2 p99   3948.8 us  srv  98%  7.77 us/req  cli  226%  err 0
+   valkey     set_P1           119176 ops/s (spread  0.2%)  p50  2419.5 p99   3885.4 us  srv  98%  8.21 us/req  cli  251%  err 0
+   valkey     mix90_P1         124154 ops/s (spread  0.2%)  p50  2348.0 p99   3701.4 us  srv  98%  7.87 us/req  cli  263%  err 0
+   valkey     get_P16          836784 ops/s (spread  0.2%)  p50  1833.7 p99   2364.3 us  srv  99%  1.19 us/req  cli  154%  err 0
+   valkey     mix90_P16        806025 ops/s (spread  0.2%)  p50  1907.1 p99   2464.7 us  srv  99%  1.23 us/req  cli  155%  err 0
+   valkey     zipf90_P16       822060 ops/s (spread  0.1%)  p50  1872.2 p99   2397.3 us  srv  99%  1.21 us/req  cli  163%  err 0
+   valkey rss 17888 KiB
+## done 00:39:47 temp=57.1'C throttled=0x0
+hogs on cpus 0,1,2: 3
+#### cores=1 (cpu3-3) others=busy (0,1,2) %Cpu(s): 75.6 us,  2.2 sy,  0.0 ni, 22.2 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+## p12_1c_busy kvpi6 started kvpi6 on cpus 3-3 pid 34754 00:39:52 temp=60.4'C throttled=0x0
+   kvpi6      get_P1            42388 ops/s (spread  0.7%)  p50  7084.9 p99   7663.9 us  srv  99% 23.25 us/req  cli   93%  err 0
+   kvpi6      set_P1            42692 ops/s (spread  0.2%)  p50  7035.9 p99   7628.5 us  srv  99% 23.14 us/req  cli   95%  err 0
+   kvpi6      mix90_P1          42121 ops/s (spread  0.5%)  p50  7134.1 p99   7699.4 us  srv  99% 23.44 us/req  cli   92%  err 0
+   kvpi6      get_P16          403420 ops/s (spread  0.0%)  p50  3642.0 p99   4906.7 us  srv  99%  2.46 us/req  cli  106%  err 0
+   kvpi6      mix90_P16        400562 ops/s (spread  0.7%)  p50  3667.4 p99   4940.8 us  srv  99%  2.48 us/req  cli  105%  err 0
+   kvpi6      zipf90_P16       429164 ops/s (spread  0.8%)  p50  3429.7 p99   4620.6 us  srv  99%  2.30 us/req  cli  118%  err 0
+   kvpi6 rss 44704 KiB
+## p12_1c_busy redis started redis on cpus 3-3 pid 35468 00:41:40 temp=64.2'C throttled=0x0
+   redis      get_P1            34521 ops/s (spread  1.4%)  p50  8026.3 p99  15795.1 us  srv  99% 28.54 us/req  cli  147%  err 0
+   redis      set_P1            32367 ops/s (spread  1.7%)  p50  8444.9 p99  16239.2 us  srv  99% 30.59 us/req  cli  170%  err 0
+   redis      mix90_P1          33186 ops/s (spread  0.7%)  p50  8271.1 p99  16089.8 us  srv  99% 29.76 us/req  cli  169%  err 0
+   redis      get_P16          271576 ops/s (spread  2.1%)  p50  5714.9 p99   7952.5 us  srv  99%  3.66 us/req  cli   93%  err 0
+   redis      mix90_P16        245986 ops/s (spread  0.9%)  p50  6297.3 p99   8742.7 us  srv  99%  4.06 us/req  cli   88%  err 0
+   redis      zipf90_P16       260671 ops/s (spread  0.6%)  p50  5985.2 p99   8484.0 us  srv  99%  3.81 us/req  cli   93%  err 0
+   redis rss 20704 KiB
+## p12_1c_busy valkey started valkey on cpus 3-3 pid 36188 00:43:29 temp=64.8'C throttled=0x0
+   valkey     get_P1            35178 ops/s (spread  0.7%)  p50  7861.1 p99  15116.7 us  srv  98% 28.07 us/req  cli  167%  err 0
+   valkey     set_P1            33690 ops/s (spread  0.5%)  p50  8195.0 p99  16015.6 us  srv  99% 29.27 us/req  cli  159%  err 0
+   valkey     mix90_P1          34139 ops/s (spread  0.6%)  p50  8044.9 p99  15470.0 us  srv  99% 28.96 us/req  cli  173%  err 0
+   valkey     get_P16          305725 ops/s (spread  2.4%)  p50  5103.2 p99   6955.1 us  srv  99%  3.24 us/req  cli  110%  err 0
+   valkey     mix90_P16        281372 ops/s (spread  0.2%)  p50  5494.8 p99   6939.1 us  srv  99%  3.53 us/req  cli  104%  err 0
+   valkey     zipf90_P16       292896 ops/s (spread  3.3%)  p50  5295.4 p99   6955.1 us  srv  99%  3.39 us/req  cli  107%  err 0
+   valkey rss 17376 KiB
+## done 00:45:15 temp=66.4'C throttled=0x0
+#### cores=2 (cpu2-3) others=idle (0,1) %Cpu(s):  0.0 us,  0.0 sy,  0.0 ni,100.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+## p12_2c_idle kvpi6 started kvpi6 on cpus 2-3 pid 36954 00:45:20 temp=60.4'C throttled=0x0
+   kvpi6      get_P1           216698 ops/s (spread  2.5%)  p50  1373.7 p99   3267.2 us  srv 149%  6.85 us/req  cli  302%  err 0
+   kvpi6      set_P1           166731 ops/s (spread 103.3%)  p50  1671.8 p99   4515.0 us  srv 119%  7.11 us/req  cli  321%  err 0
+   kvpi6      mix90_P1         149069 ops/s (spread 11.0%)  p50  1988.1 p99   2904.1 us  srv 111%  7.46 us/req  cli  313%  err 0
+   kvpi6      get_P16         1916610 ops/s (spread  6.8%)  p50   779.9 p99   1333.1 us  srv 139%  0.74 us/req  cli  311%  err 0
+   kvpi6      mix90_P16       1949248 ops/s (spread  7.1%)  p50   763.9 p99   1326.9 us  srv 146%  0.75 us/req  cli  326%  err 0
+   kvpi6      zipf90_P16      1979830 ops/s (spread  7.3%)  p50   758.6 p99   1252.4 us  srv 137%  0.70 us/req  cli  329%  err 0
+   kvpi6 rss 53952 KiB
+## p12_2c_idle redis started redis on cpus 2-3 pid 37670 00:47:01 temp=58.2'C throttled=0x0
+   redis      get_P1           134092 ops/s (spread  0.6%)  p50  1787.7 p99   3526.1 us  srv 112%  8.38 us/req  cli  256%  err 0
+   redis      set_P1           126901 ops/s (spread  0.4%)  p50  2539.8 p99   3335.9 us  srv 115%  9.07 us/req  cli  290%  err 0
+   redis      mix90_P1         130788 ops/s (spread  0.8%)  p50  2447.7 p99   3229.7 us  srv 113%  8.62 us/req  cli  287%  err 0
+   redis      get_P16         1343732 ops/s (spread  0.4%)  p50  1136.6 p99   1517.2 us  srv 178%  1.32 us/req  cli  236%  err 0
+   redis      mix90_P16       1248122 ops/s (spread  0.7%)  p50  1223.8 p99   1611.1 us  srv 179%  1.43 us/req  cli  232%  err 0
+   redis      zipf90_P16      1258540 ops/s (spread  0.3%)  p50  1212.6 p99   1603.7 us  srv 170%  1.35 us/req  cli  234%  err 0
+   redis rss 22160 KiB
+## p12_2c_idle valkey started valkey on cpus 2-3 pid 38395 00:48:43 temp=57.1'C throttled=0x0
+   valkey     get_P1           137432 ops/s (spread  0.2%)  p50  2170.6 p99   2557.5 us  srv 201% 14.59 us/req  cli  252%  err 0
+   valkey     set_P1           134750 ops/s (spread  0.2%)  p50  2216.2 p99   2734.7 us  srv 201% 14.89 us/req  cli  293%  err 0
+   valkey     mix90_P1         134160 ops/s (spread  6.4%)  p50  2206.0 p99   3091.0 us  srv 200% 14.89 us/req  cli  292%  err 0
+   valkey     get_P16         1312995 ops/s (spread  0.2%)  p50  1163.2 p99   1492.9 us  srv 202%  1.54 us/req  cli  227%  err 0
+   valkey     mix90_P16       1292539 ops/s (spread  0.7%)  p50  1179.4 p99   1600.0 us  srv 202%  1.56 us/req  cli  244%  err 0
+   valkey     zipf90_P16      1294967 ops/s (spread  1.8%)  p50  1179.4 p99   1596.3 us  srv 202%  1.56 us/req  cli  245%  err 0
+   valkey rss 19408 KiB
+## done 00:50:22 temp=57.6'C throttled=0x0
+hogs on cpus 0,1: 2
+#### cores=2 (cpu2-3) others=busy (0,1) %Cpu(s): 51.2 us,  0.0 sy,  0.0 ni, 48.8 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+## p12_2c_busy kvpi6 started kvpi6 on cpus 2-3 pid 39177 00:50:27 temp=60.9'C throttled=0x0
+   kvpi6      get_P1            57208 ops/s (spread 11.9%)  p50  4546.4 p99   9156.1 us  srv  65% 10.65 us/req  cli  204%  err 0
+   kvpi6      set_P1            54398 ops/s (spread 12.1%)  p50  4695.9 p99   9177.3 us  srv  61% 11.19 us/req  cli  201%  err 0
+   kvpi6      mix90_P1          75330 ops/s (spread 11.3%)  p50  3779.2 p99   9305.4 us  srv  91% 13.20 us/req  cli  197%  err 0
+   kvpi6      get_P16         1115947 ops/s (spread  0.7%)  p50  1308.6 p99   2824.6 us  srv 197%  1.77 us/req  cli  152%  err 0
+   kvpi6      mix90_P16       1089953 ops/s (spread  1.9%)  p50  1333.1 p99   2703.3 us  srv 196%  1.80 us/req  cli  206%  err 0
+   kvpi6      zipf90_P16      1173946 ops/s (spread  1.2%)  p50  1226.7 p99   2617.3 us  srv 194%  1.65 us/req  cli  237%  err 0
+   kvpi6 rss 55504 KiB
+## p12_2c_busy redis started redis on cpus 2-3 pid 39893 00:52:12 temp=63.1'C throttled=0x0
+   redis      get_P1            46552 ops/s (spread  1.7%)  p50  5741.4 p99  11887.8 us  srv 118% 25.44 us/req  cli  174%  err 0
+   redis      set_P1            43625 ops/s (spread  0.9%)  p50  6026.9 p99  12364.0 us  srv 121% 27.80 us/req  cli  176%  err 0
+   redis      mix90_P1          45222 ops/s (spread  0.5%)  p50  5889.2 p99  12081.6 us  srv 120% 26.55 us/req  cli  173%  err 0
+   redis      get_P16          388887 ops/s (spread  0.8%)  p50  3948.8 p99   5271.0 us  srv 164%  4.21 us/req  cli  100%  err 0
+   redis      mix90_P16        345680 ops/s (spread  0.7%)  p50  4463.2 p99   6111.0 us  srv 166%  4.80 us/req  cli   84%  err 0
+   redis      zipf90_P16       356001 ops/s (spread  0.6%)  p50  4381.4 p99   5999.1 us  srv 162%  4.55 us/req  cli   90%  err 0
+   redis rss 21792 KiB
+## p12_2c_busy valkey started valkey on cpus 2-3 pid 40614 00:53:58 temp=64.2'C throttled=0x0
+   valkey     get_P1            50351 ops/s (spread  0.4%)  p50  6012.9 p99   6939.1 us  srv 203% 40.39 us/req  cli  152%  err 0
+   valkey     set_P1            48619 ops/s (spread  1.3%)  p50  6225.0 p99   7200.4 us  srv 203% 41.80 us/req  cli  150%  err 0
+   valkey     mix90_P1          49683 ops/s (spread  0.2%)  p50  6111.0 p99   6971.2 us  srv 203% 40.94 us/req  cli  145%  err 0
+   valkey     get_P16          544473 ops/s (spread  0.7%)  p50  2850.9 p99   3591.9 us  srv 204%  3.75 us/req  cli  111%  err 0
+   valkey     mix90_P16        532205 ops/s (spread  2.2%)  p50  2910.8 p99   3684.3 us  srv 204%  3.83 us/req  cli  113%  err 0
+   valkey     zipf90_P16       542085 ops/s (spread  0.3%)  p50  2864.1 p99   3633.6 us  srv 204%  3.76 us/req  cli  117%  err 0
+   valkey rss 19072 KiB
+## done 00:55:41 temp=64.8'C throttled=0x0
+#### cores=3 (cpu1-3) others=idle (0) %Cpu(s):  0.0 us,  0.0 sy,  0.0 ni,100.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+## p12_3c_idle kvpi6 started kvpi6 on cpus 1-3 pid 41391 00:55:45 temp=59.8'C throttled=0x0
+   kvpi6      get_P1           216365 ops/s (spread  8.5%)  p50  1330.0 p99   3055.5 us  srv 167%  7.71 us/req  cli  302%  err 0
+   kvpi6      set_P1           148781 ops/s (spread 17.0%)  p50  1988.1 p99   3177.9 us  srv 128%  8.62 us/req  cli  306%  err 0
+   kvpi6      mix90_P1         157278 ops/s (spread  7.6%)  p50  1902.7 p99   2672.3 us  srv 134%  8.58 us/req  cli  304%  err 0
+   kvpi6      get_P16         1961021 ops/s (spread  2.1%)  p50   763.9 p99   1302.6 us  srv 168%  0.85 us/req  cli  310%  err 0
+   kvpi6      mix90_P16       1954099 ops/s (spread  0.5%)  p50   767.4 p99   1290.6 us  srv 168%  0.86 us/req  cli  317%  err 0
+   kvpi6      zipf90_P16      2003986 ops/s (spread  0.5%)  p50   748.2 p99   1238.1 us  srv 158%  0.79 us/req  cli  332%  err 0
+   kvpi6 rss 64096 KiB
+## p12_3c_idle redis started redis on cpus 1-3 pid 42164 00:57:27 temp=56.5'C throttled=0x0
+   redis      get_P1           182769 ops/s (spread 54.5%)  p50  1675.7 p99   3259.7 us  srv 186% 10.16 us/req  cli  302%  err 0
+   redis      set_P1           156201 ops/s (spread  3.5%)  p50  1916.0 p99   2722.1 us  srv 185% 11.86 us/req  cli  304%  err 0
+   redis      mix90_P1         154815 ops/s (spread  1.6%)  p50  1929.3 p99   2690.9 us  srv 174% 11.26 us/req  cli  301%  err 0
+#### RESUME after session restart
+os_on: notrack=4 skb_defer_max=0 rps=0 eee=disabled
+#### cores=3 (cpu1-3) others=idle (0) %Cpu(s):  0.0 us,  2.4 sy,  0.0 ni, 97.6 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+## p12_3c_idle redis started redis on cpus 1-3 pid 42750 00:59:15 temp=52.7'C throttled=0x0
+   redis      get_P1           209630 ops/s (spread  0.9%)  p50  1445.3 p99   3282.4 us  srv 203%  9.70 us/req  cli  307%  err 0
+   redis      set_P1           205858 ops/s (spread  5.8%)  p50  1475.7 p99   3185.2 us  srv 216% 10.52 us/req  cli  315%  err 0
+   redis      mix90_P1         161790 ops/s (spread  0.9%)  p50  1855.0 p99   2534.0 us  srv 178% 11.02 us/req  cli  302%  err 0
+   redis      get_P16         1613325 ops/s (spread  0.3%)  p50   938.3 p99   1418.9 us  srv 230%  1.43 us/req  cli  297%  err 0
+   redis      mix90_P16       1458951 ops/s (spread  0.3%)  p50  1045.9 p99   1517.2 us  srv 228%  1.57 us/req  cli  284%  err 0
+   redis      zipf90_P16      1609370 ops/s (spread  0.5%)  p50   942.6 p99   1422.1 us  srv 239%  1.48 us/req  cli  318%  err 0
+   redis rss 22032 KiB
+## p12_3c_idle valkey started valkey on cpus 1-3 pid 43475 01:00:57 temp=58.2'C throttled=0x0
+   valkey     get_P1           215309 ops/s (spread 43.4%)  p50  1348.5 p99   2211.1 us  srv 280% 13.40 us/req  cli  301%  err 0
+   valkey     set_P1           162591 ops/s (spread  3.6%)  p50  1846.4 p99   2504.9 us  srv 281% 17.26 us/req  cli  304%  err 0
+   valkey     mix90_P1         163589 ops/s (spread  1.6%)  p50  1837.9 p99   2476.1 us  srv 278% 17.01 us/req  cli  293%  err 0
+   valkey     get_P16         1594948 ops/s (spread  0.2%)  p50   951.4 p99   1326.9 us  srv 305%  1.91 us/req  cli  275%  err 0
+   valkey     mix90_P16       1523580 ops/s (spread  0.1%)  p50   996.4 p99   1361.1 us  srv 305%  2.00 us/req  cli  274%  err 0
+   valkey     zipf90_P16      1586185 ops/s (spread  0.3%)  p50   955.8 p99   1348.5 us  srv 304%  1.92 us/req  cli  303%  err 0
+   valkey rss 19696 KiB
+## done 01:02:36 temp=62.6'C throttled=0x0
+os_off: notrack=0 skb_defer_max=64 rps=0
+os_on: notrack=4 skb_defer_max=0 rps=0 eee=disabled
+hogs on cpus 0: 1
+#### cores=3 (cpu1-3) others=busy (0) %Cpu(s): 24.4 us,  0.0 sy,  0.0 ni, 75.6 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+## p12_3c_busy kvpi6 started kvpi6 on cpus 1-3 pid 44374 01:02:41 temp=61.5'C throttled=0x0
+   kvpi6      get_P1           218218 ops/s (spread  7.7%)  p50   991.8 p99   7084.9 us  srv 166%  7.65 us/req  cli  304%  err 0
+   kvpi6      set_P1           160518 ops/s (spread  1.6%)  p50  1872.2 p99   2563.4 us  srv 152%  9.56 us/req  cli  297%  err 0
+   kvpi6      mix90_P1         161017 ops/s (spread  1.1%)  p50  1867.9 p99   2545.7 us  srv 154%  9.61 us/req  cli  293%  err 0
+   kvpi6      get_P16         1891382 ops/s (spread  4.2%)  p50   790.8 p99   1326.9 us  srv 202%  1.07 us/req  cli  315%  err 0
+   kvpi6      mix90_P16       1918684 ops/s (spread  2.2%)  p50   781.7 p99   1287.6 us  srv 209%  1.08 us/req  cli  322%  err 0
+   kvpi6      zipf90_P16      1966848 ops/s (spread  1.6%)  p50   763.9 p99   1252.4 us  srv 196%  1.00 us/req  cli  336%  err 0
+   kvpi6 rss 62992 KiB
+## p12_3c_busy redis started redis on cpus 1-3 pid 45092 01:04:24 temp=61.5'C throttled=0x0
+   redis      get_P1           189044 ops/s (spread 23.8%)  p50  1171.3 p99   5091.4 us  srv 217% 11.47 us/req  cli  307%  err 0
+   redis      set_P1           156720 ops/s (spread  0.3%)  p50  1929.3 p99   2818.1 us  srv 216% 13.80 us/req  cli  300%  err 0
+   redis      mix90_P1         157974 ops/s (spread  1.1%)  p50  1916.0 p99   2864.1 us  srv 204% 12.94 us/req  cli  295%  err 0
+   redis      get_P16         1070711 ops/s (spread  2.3%)  p50  1432.0 p99   2206.0 us  srv 243%  2.27 us/req  cli  193%  err 0
+   redis      mix90_P16        890946 ops/s (spread  0.3%)  p50  1750.9 p99   2447.7 us  srv 238%  2.67 us/req  cli  158%  err 0
+   redis      zipf90_P16      1034758 ops/s (spread  1.1%)  p50  1482.5 p99   2337.1 us  srv 252%  2.43 us/req  cli  197%  err 0
+   redis rss 22800 KiB
+## p12_3c_busy valkey started valkey on cpus 1-3 pid 45817 01:06:07 temp=62.6'C throttled=0x0
+   valkey     get_P1           200373 ops/s (spread 32.1%)  p50  1380.1 p99   2493.3 us  srv 271% 12.65 us/req  cli  290%  err 0
+   valkey     set_P1           160145 ops/s (spread  3.3%)  p50  1876.5 p99   2487.6 us  srv 287% 17.80 us/req  cli  288%  err 0
+   valkey     mix90_P1         165671 ops/s (spread  3.6%)  p50  1825.2 p99   2476.1 us  srv 283% 17.07 us/req  cli  292%  err 0
+   valkey     get_P16         1342315 ops/s (spread  0.5%)  p50  1139.2 p99   1517.2 us  srv 307%  2.28 us/req  cli  226%  err 0
+   valkey     mix90_P16       1244037 ops/s (spread  0.2%)  p50  1229.5 p99   1596.3 us  srv 305%  2.45 us/req  cli  218%  err 0
+   valkey     zipf90_P16      1349110 ops/s (spread  0.5%)  p50  1134.0 p99   1496.3 us  srv 305%  2.26 us/req  cli  240%  err 0
+   valkey rss 19792 KiB
+## done 01:07:49 temp=64.8'C throttled=0x0
+#### cores=4 (cpu0-3) others=idle () %Cpu(s):  0.0 us,  0.0 sy,  0.0 ni,100.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+## p12_4c_idle kvpi6 started kvpi6 on cpus 0-3 pid 46587 01:07:53 temp=58.7'C throttled=0x0
+   kvpi6      get_P1           206663 ops/s (spread 39.5%)  p50  1389.7 p99   2951.4 us  srv 207% 10.47 us/req  cli  295%  err 0
+   kvpi6      set_P1           153449 ops/s (spread  2.9%)  p50  1933.8 p99   2824.6 us  srv 163% 10.63 us/req  cli  299%  err 0
+   kvpi6      mix90_P1         149448 ops/s (spread 11.4%)  p50  1956.2 p99   3413.9 us  srv 156% 10.61 us/req  cli  318%  err 0
+   kvpi6      get_P16         1961847 ops/s (spread  2.0%)  p50   758.6 p99   1351.7 us  srv 211%  1.08 us/req  cli  313%  err 0
+   kvpi6      mix90_P16       1955465 ops/s (spread  2.5%)  p50   762.1 p99   1348.5 us  srv 215%  1.09 us/req  cli  331%  err 0
+   kvpi6      zipf90_P16      1969605 ops/s (spread  0.6%)  p50   760.4 p99   1320.8 us  srv 197%  1.01 us/req  cli  340%  err 0
+   kvpi6 rss 66848 KiB
+## p12_4c_idle redis started redis on cpus 0-3 pid 47304 01:09:34 temp=57.1'C throttled=0x0
+   redis      get_P1           202786 ops/s (spread 30.9%)  p50  1221.0 p99   5283.2 us  srv 273% 13.57 us/req  cli  309%  err 0
+   redis      set_P1           156813 ops/s (spread  1.3%)  p50  1787.7 p99   3526.1 us  srv 248% 15.79 us/req  cli  300%  err 0
+   redis      mix90_P1         157305 ops/s (spread  4.6%)  p50  1842.2 p99   3185.2 us  srv 233% 14.80 us/req  cli  301%  err 0
+   redis      get_P16         1591730 ops/s (spread  0.4%)  p50   925.4 p99   1734.8 us  srv 274%  1.72 us/req  cli  295%  err 0
+   redis      mix90_P16       1440385 ops/s (spread  0.1%)  p50  1031.5 p99   1829.4 us  srv 269%  1.87 us/req  cli  279%  err 0
+   redis      zipf90_P16      1584791 ops/s (spread  0.3%)  p50   925.4 p99   1779.4 us  srv 284%  1.79 us/req  cli  314%  err 0
+   redis rss 23296 KiB
+## p12_4c_idle valkey started valkey on cpus 0-3 pid 48030 01:11:16 temp=58.7'C throttled=0x0
+   valkey     get_P1           189476 ops/s (spread 27.4%)  p50  1534.8 p99   2358.8 us  srv 387% 21.16 us/req  cli  291%  err 0
+   valkey     set_P1           160768 ops/s (spread  2.0%)  p50  1867.9 p99   2516.5 us  srv 386% 23.84 us/req  cli  296%  err 0
+   valkey     mix90_P1         161082 ops/s (spread  1.7%)  p50  1863.6 p99   2516.5 us  srv 389% 24.18 us/req  cli  291%  err 0
+   valkey     get_P16         1616775 ops/s (spread 48.6%)  p50   940.4 p99   1320.8 us  srv 406%  2.53 us/req  cli  274%  err 0
+   valkey     mix90_P16       1541858 ops/s (spread 50.2%)  p50   984.9 p99   1351.7 us  srv 402%  2.61 us/req  cli  280%  err 0
+   valkey     zipf90_P16      1617105 ops/s (spread 51.8%)  p50   938.3 p99   1317.7 us  srv 409%  2.53 us/req  cli  297%  err 0
+   valkey rss 20288 KiB
+## done 01:12:56 temp=62.6'C throttled=0x0
+os_off: notrack=0 skb_defer_max=64 rps=0

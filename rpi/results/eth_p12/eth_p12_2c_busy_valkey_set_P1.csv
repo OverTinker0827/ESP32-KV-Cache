@@ -1,0 +1,4 @@
+tag,server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req
+p12_2c_busy,valkey,set_P1,1,48928,6210.6,7117.7,7540.9,149,0,203,41.58
+p12_2c_busy,valkey,set_P1,2,48619,6225.0,7217.0,8176.1,151,0,204,41.88
+p12_2c_busy,valkey,set_P1,3,48317,6268.3,7200.4,7593.4,150,0,202,41.80

@@ -1,0 +1,36 @@
+os_on: notrack=4 skb_defer_max=0 rps=0 eee=disabled
+#### 1 core (cpu3), load=none () %Cpu(s):  0.0 us,  0.0 sy,  0.0 ni,100.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+## p12ab_none kvpi6 started kvpi6 on cpus 3-3 pid 48937 01:13:54 temp=52.7'C throttled=0x0
+   kvpi6      get_P1           154812 ops/s (spread  0.1%)  p50  1929.3 p99   2239.4 us  srv  98%  6.30 us/req  cli  272%  err 0
+   kvpi6      get_P16         1544748 ops/s (spread  0.3%)  p50   987.2 p99   1258.2 us  srv  99%  0.64 us/req  cli  198%  err 0
+   kvpi6 rss 37712 KiB
+## done 01:14:18 temp=56.5'C throttled=0x0
+hogs on cpus 0,1,2: 3
+#### 1 core (cpu3), load=mem012 (0,1,2) %Cpu(s): 72.3 us,  2.1 sy,  0.0 ni, 25.5 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+## p12ab_mem012 kvpi6 started kvpi6 on cpus 3-3 pid 49240 01:14:23 temp=59.3'C throttled=0x0
+   kvpi6      get_P1            42306 ops/s (spread  0.1%)  p50  7101.2 p99   7870.4 us  srv  98% 23.30 us/req  cli   88%  err 0
+   kvpi6      get_P16          402670 ops/s (spread  0.7%)  p50  3637.8 p99   4981.1 us  srv  99%  2.46 us/req  cli  102%  err 0
+   kvpi6 rss 44768 KiB
+## done 01:14:50 temp=60.9'C throttled=0x0
+hogs on cpus 1,2: 2
+#### 1 core (cpu3), load=mem12 (1,2) %Cpu(s): 50.0 us,  2.3 sy,  0.0 ni, 47.7 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+## p12ab_mem12 kvpi6 started kvpi6 on cpus 3-3 pid 49536 01:14:55 temp=61.5'C throttled=0x0
+   kvpi6      get_P1            51855 ops/s (spread  0.2%)  p50  5662.5 p99   6931.2 us  srv  98% 18.98 us/req  cli  100%  err 0
+   kvpi6      get_P16          528545 ops/s (spread  0.6%)  p50  2920.9 p99   4256.8 us  srv  99%  1.88 us/req  cli  138%  err 0
+   kvpi6 rss 36384 KiB
+## done 01:15:21 temp=62.6'C throttled=0x0
+hogs on cpus 0: 1
+#### 1 core (cpu3), load=mem0 (0) %Cpu(s): 26.2 us,  0.0 sy,  0.0 ni, 73.8 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+## p12ab_mem0 kvpi6 started kvpi6 on cpus 3-3 pid 49835 01:15:25 temp=60.4'C throttled=0x0
+   kvpi6      get_P1           118196 ops/s (spread  0.1%)  p50  2554.6 p99   2976.1 us  srv  98%  8.29 us/req  cli  220%  err 0
+   kvpi6      get_P16         1066432 ops/s (spread  0.2%)  p50  1442.0 p99   1874.4 us  srv  99%  0.93 us/req  cli  140%  err 0
+   kvpi6 rss 45232 KiB
+## done 01:15:50 temp=59.8'C throttled=0x0
+hogs on cpus 0,1,2: 3
+#### 1 core (cpu3), load=cpu012 (0,1,2 -c) %Cpu(s): 73.8 us,  2.4 sy,  0.0 ni, 23.8 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+## p12ab_cpu012 kvpi6 started kvpi6 on cpus 3-3 pid 50132 01:15:55 temp=60.9'C throttled=0x0
+   kvpi6      get_P1           154593 ops/s (spread  0.3%)  p50  1929.3 p99   2254.9 us  srv  98%  6.31 us/req  cli  274%  err 0
+   kvpi6      get_P16         1547016 ops/s (spread  0.9%)  p50   983.8 p99   1303.2 us  srv  99%  0.64 us/req  cli  218%  err 0
+   kvpi6 rss 45040 KiB
+## done 01:16:19 temp=63.1'C throttled=0x0
+os_off: notrack=0 skb_defer_max=64 rps=0

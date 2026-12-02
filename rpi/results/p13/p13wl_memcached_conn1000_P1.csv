@@ -1,0 +1,4 @@
+server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req,rss_kb
+memcached,conn1000_P1,1,187764,5198.4,5754.7,9326.9,145,0,196,10.41,16640
+memcached,conn1000_P1,2,185914,5198.4,5821.6,7952.5,145,0,197,10.57,16640
+memcached,conn1000_P1,3,187345,5198.4,5701.8,5889.2,147,0,197,10.51,16640

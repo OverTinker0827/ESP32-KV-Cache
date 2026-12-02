@@ -1,0 +1,4 @@
+server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req,rss_kb
+memcached,keys10M_P16,1,1278316,540.1,1979.0,5150.6,72,0,199,1.56,1213120
+memcached,keys10M_P16,2,1170483,541.4,3675.8,6939.1,65,0,198,1.70,1213120
+memcached,keys10M_P16,3,1052357,527.8,4642.0,7437.1,60,0,194,1.85,1213120

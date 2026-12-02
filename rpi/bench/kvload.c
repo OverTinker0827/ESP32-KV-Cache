@@ -102,12 +102,25 @@ static inline uint32_t zipf_next(uint64_t *rng)
 /* GET: "*2\r\n$3\r\nGET\r\n$16\r\nkey:%012u\r\n"; SET adds "$<vsize>\r\n<value>\r\n" (+ "EX <s>" with -e) */
 static char *val;
 static int set_ex; /* -e seconds: every SET carries EX */
+static int mc;     /* -m 1: memcached text protocol ("get <key>", "set <key> 0 <exptime> <bytes>") instead of RESP */
 static size_t build(char *o, lconn_t *c)
 {
     size_t n = 0;
     for (int i = 0; i < pipe_n; i++) {
         uint32_t k = zipf_theta > 0 ? zipf_next(&c->rng) : (uint32_t)(xs(&c->rng) % keyspace);
         int is_get = getfrac >= 1.0 || (double)(xs(&c->rng) % 1000000) < getfrac * 1e6;
+        if (mc) {
+            memcpy(o + n, is_get ? "get key:" : "set key:", 8), n += 8;
+            for (int d = 11; d >= 0; d--) o[n + d] = '0' + k % 10, k /= 10;
+            n += 12;
+            if (is_get) {
+                o[n++] = '\r', o[n++] = '\n';
+            } else {
+                n += sprintf(o + n, " 0 %d %d\r\n", set_ex, vsize);
+                memcpy(o + n, val, vsize), n += vsize, o[n++] = '\r', o[n++] = '\n';
+            }
+            continue;
+        }
         if (is_get) memcpy(o + n, "*2\r\n$3\r\nGET\r\n$16\r\nkey:", 22), n += 22;
         else if (set_ex) memcpy(o + n, "*5\r\n$3\r\nSET\r\n$16\r\nkey:", 22), n += 22;
         else memcpy(o + n, "*3\r\n$3\r\nSET\r\n$16\r\nkey:", 22), n += 22;
@@ -126,9 +139,38 @@ static size_t build(char *o, lconn_t *c)
     return n;
 }
 
+/* memcached replies: a hit is "VALUE <key> <flags> <bytes>\r\n<data>\r\nEND\r\n", a miss "END\r\n", a SET "STORED\r\n";
+ * each counts as one reply. ERROR / CLIENT_ERROR / SERVER_ERROR count as one reply and one error. */
+static int scan_mc(lconn_t *c, uint64_t *err)
+{
+    char *p = c->rb, *e = c->rb + c->rlen;
+    int n = 0;
+    while (p < e) {
+        char *nl = memchr(p, '\n', e - p);
+        if (!nl) break;
+        if (!strncmp(p, "VALUE ", 6)) {
+            char *sp = nl - 1; /* last field of the header line is the byte count */
+            while (sp > p && sp[-1] != ' ') sp--;
+            long l = strtol(sp, NULL, 10);
+            char *end = nl + 1 + l + 2; /* data + "\r\n", then "END\r\n" */
+            if (e - end < 5) break;
+            nl = end + 4;
+        } else if (!strncmp(p, "ERROR", 5) || !strncmp(p, "CLIENT_ERROR", 12) || !strncmp(p, "SERVER_ERROR", 12)) {
+            (*err)++;
+        }
+        p = nl + 1;
+        n++;
+    }
+    size_t used = p - c->rb;
+    memmove(c->rb, p, c->rlen - used);
+    c->rlen -= used;
+    return n;
+}
+
 /* count complete replies at the front of rb; consumes them */
 static int scan(lconn_t *c, uint64_t *err)
 {
+    if (mc) return scan_mc(c, err);
     char *p = c->rb, *e = c->rb + c->rlen;
     int n = 0;
     while (p < e) {
@@ -234,6 +276,7 @@ int main(int argc, char **argv)
         else if (!strcmp(o, "-L")) load = atol(v);
         else if (!strcmp(o, "-z")) zipf_theta = atof(v);
         else if (!strcmp(o, "-e")) set_ex = atoi(v);
+        else if (!strcmp(o, "-m")) mc = atoi(v);
         else if (!strcmp(o, "-C"))
             for (const char *p = v; *p && ncpus < 16;) {
                 cpus[ncpus++] = atoi(p);
@@ -254,12 +297,13 @@ int main(int argc, char **argv)
             size_t n = 0;
             int m = 0;
             for (; m < 64 && k < load; m++, k++) {
-                n += sprintf(b + n, "*3\r\n$3\r\nSET\r\n$16\r\nkey:%012ld\r\n$%d\r\n", k, vsize);
+                if (mc) n += sprintf(b + n, "set key:%012ld 0 0 %d\r\n", k, vsize);
+                else n += sprintf(b + n, "*3\r\n$3\r\nSET\r\n$16\r\nkey:%012ld\r\n$%d\r\n", k, vsize);
                 memcpy(b + n, val, vsize), n += vsize, b[n++] = '\r', b[n++] = '\n';
             }
             if (write(fd, b, n) != (ssize_t)n) return 1;
-            int got = 0; /* each reply is "+OK\r\n" (5 B) */
-            while (got < m * 5) {
+            int got = 0; /* each reply is "+OK\r\n" (5 B), or "STORED\r\n" (8 B) for memcached */
+            while (got < m * (mc ? 8 : 5)) {
                 ssize_t r = read(fd, rb, sizeof rb);
                 if (r <= 0) return 1;
                 got += r;

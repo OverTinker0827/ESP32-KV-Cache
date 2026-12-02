@@ -68,4 +68,15 @@ stop)
   echo stopped
   ;;
 temp) echo "$(vcgencmd measure_temp) $(vcgencmd get_throttled)" ;;
+hog_on)   # hog_on <cpu list, e.g. 0,1> [-c]: one background-load process (bench/hog.c) pinned to each cpu; -c = CPU only
+  [ -x ~/kvpi/hog ] && [ ~/kvpi/hog -nt ~/kvpi/bench/hog.c ] || gcc -O2 -o ~/kvpi/hog ~/kvpi/bench/hog.c
+  for c in $(echo "$2" | tr , ' '); do setsid taskset -c $c ~/kvpi/hog $3 >/dev/null 2>&1 < /dev/null & done
+  sleep 0.5
+  echo "hogs on cpus $2: $(pgrep -xc hog)"
+  ;;
+hog_off)
+  pkill -x hog; sleep 0.3
+  echo "hogs left: $(pgrep -xc hog)"
+  ;;
+load) top -bn1 | head -3 | tail -1 ;;
 esac

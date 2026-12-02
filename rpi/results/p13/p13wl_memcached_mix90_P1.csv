@@ -1,0 +1,4 @@
+server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req,rss_kb
+memcached,mix90_P1,1,292160,153.0,348.2,513.4,169,0,200,6.84,16624
+memcached,mix90_P1,2,292426,152.3,352.3,512.2,166,0,200,6.83,16624
+memcached,mix90_P1,3,292355,152.3,353.1,521.7,167,0,199,6.82,16624

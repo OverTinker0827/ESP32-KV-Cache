@@ -20,6 +20,7 @@
 typedef struct {
     _Alignas(64) _Atomic uint32_t seq;
     kv_t *kv;
+    uint64_t lsn; /* v7: log sequence number of the last logged write (wal.h); changed under the lock */
 } stripe_t;
 
 static stripe_t *stripes;
@@ -35,9 +36,12 @@ static _Thread_local wstat_t *ws;
 static int nworkers = 1;
 
 static inline stripe_t *stripe_of(uint64_t h) { return &stripes[(h >> 32) & (nstripes - 1)]; }
+#include "wal.h"
+static inline int held(stripe_t *st) { return (tl_held >> (st - stripes)) & 1; }
 
 static inline void wr_lock(stripe_t *st)
 {
+    if (held(st)) return; /* a script on this thread already holds it (script.h) */
     for (;;) {
         uint32_t s = atomic_load_explicit(&st->seq, memory_order_relaxed);
         if (!(s & 1) && atomic_compare_exchange_weak_explicit(&st->seq, &s, s + 1, memory_order_acquire,
@@ -50,6 +54,7 @@ static inline void wr_lock(stripe_t *st)
 }
 static inline void wr_unlock(stripe_t *st)
 {
+    if (held(st)) return;
     atomic_store_explicit(&st->seq, atomic_load_explicit(&st->seq, memory_order_relaxed) + 1, memory_order_release);
 }
 
@@ -83,7 +88,7 @@ static void qs_reclaim(void)
 {
     if (!qs_n) return;
     uint64_t min = UINT64_MAX;
-    for (int i = 0; i < nworkers; i++) {
+    for (int i = 0; i < nworkers + 1; i++) { /* + the replica-apply thread (slot nworkers), offline (0) if absent */
         uint64_t s = atomic_load_explicit(&qs_slots[i].seen, memory_order_acquire);
         if (s && s < min) min = s;
     }
@@ -208,6 +213,44 @@ enum { RD_GET, RD_EXISTS, RD_TTL, RD_PTTL, RD_STRLEN, RD_TYPE, RD_MGET };
 static int rd_op(conn_t *c, const char *k, size_t kl, uint64_t h, int op, long *acc)
 {
     stripe_t *st = stripe_of(h);
+    if (held(st)) { /* inside a script holding this stripe: read directly (exclusive), copy large values */
+        kv_val_t v;
+        int r = kv_lookup(st->kv, k, kl, h, &v);
+        switch (op) {
+        case RD_GET:
+            if (!r) WLIT(c, "$-1\r\n");
+            else if (v.type != KV_T_STR) WLIT(c, ERR_TYPE);
+            else wbulk(c, v.v, v.vl);
+            return 1;
+        case RD_MGET:
+            if (!r || v.type != KV_T_STR) WLIT(c, "$-1\r\n");
+            else wbulk(c, v.v, v.vl);
+            return 1;
+        case RD_EXISTS: *acc += r; return 1;
+        case RD_STRLEN:
+            if (r && v.type != KV_T_STR) WLIT(c, ERR_TYPE);
+            else wint(c, ':', r ? (long long)v.vl : 0);
+            return 1;
+        case RD_TYPE:
+            if (!r) WLIT(c, "+none\r\n");
+            else if (v.type == KV_T_STR) WLIT(c, "+string\r\n");
+            else return 0;
+            return 1;
+        default: { /* TTL / PTTL */
+            long long t = -2;
+            if (r) {
+                if (!v.expire_ms) t = -1;
+                else {
+                    long long ms = (long long)v.expire_ms - (long long)kv_now_ms();
+                    if (ms < 0) ms = 0;
+                    t = op == RD_TTL ? (ms + 500) / 1000 : ms;
+                }
+            }
+            wint(c, ':', t);
+            return 1;
+        }
+        }
+    }
     for (;;) {
         uint32_t s1 = atomic_load_explicit(&st->seq, memory_order_acquire);
         if (s1 & 1) {
@@ -292,6 +335,7 @@ static int do_put_h(const char *k, size_t kl, const char *v, size_t vl, uint64_t
     stripe_t *st = stripe_of(h);
     wr_lock(st);
     int r = kv_put(st->kv, k, kl, v, vl, h, exp, KV_T_STR, flags);
+    if (r == 0) log_state(st, k, kl, h);
     wr_unlock(st);
     return r;
 }
@@ -306,6 +350,7 @@ static int do_del(const char *k, size_t kl)
     stripe_t *st = stripe_of(h);
     wr_lock(st);
     int r = kv_del(st->kv, k, kl, h);
+    if (r) log_del(st, k, kl);
     wr_unlock(st);
     return r;
 }
@@ -352,6 +397,7 @@ static void cmd_set(conn_t *c, int argc, char **argv, size_t *argl)
         if (had) wbulk(c, old.v, old.vl); /* copied before the write below */
         else WLIT(c, "$-1\r\n");
         int r = kv_put(st->kv, argv[1], argl[1], argv[2], argl[2], h, exp, KV_T_STR, flags);
+        if (r == 0) log_state(st, argv[1], argl[1], h);
         wr_unlock(st);
         if (r < 0) c->wlen = save, WLIT(c, ERR_OOM); /* one reply only */
         return;
@@ -388,6 +434,7 @@ static void cmd_incr(conn_t *c, const char *k, size_t kl, long long by)
     char b[24];
     int n = snprintf(b, sizeof b, "%lld", cur);
     int r = kv_put(st->kv, k, kl, b, n, h, 0, KV_T_STR, KV_KEEPTTL);
+    if (r == 0) log_state(st, k, kl, h);
     wr_unlock(st);
     if (r < 0) WLIT(c, ERR_OOM);
     else wint(c, ':', cur);
@@ -411,6 +458,7 @@ static void cmd_append(conn_t *c, const char *k, size_t kl, const char *a, size_
     if (ol) memcpy(buf, v.v, ol);
     memcpy(buf + ol, a, al);
     int r = kv_put(st->kv, k, kl, buf, ol + al, h, 0, KV_T_STR, KV_KEEPTTL);
+    if (r == 0) log_state(st, k, kl, h);
     wr_unlock(st);
     free(buf);
     if (r < 0) WLIT(c, ERR_OOM);
@@ -429,8 +477,12 @@ static void cmd_getdel(conn_t *c, const char *k, size_t kl, const char *nv, size
     }
     if (had) wbulk(c, v.v, v.vl);
     else WLIT(c, "$-1\r\n");
-    if (set) kv_put(st->kv, k, kl, nv, nvl, h, 0, KV_T_STR, 0);
-    else if (had) kv_del(st->kv, k, kl, h);
+    if (set) {
+        if (kv_put(st->kv, k, kl, nv, nvl, h, 0, KV_T_STR, 0) == 0) log_state(st, k, kl, h);
+    } else if (had) {
+        kv_del(st->kv, k, kl, h);
+        log_del(st, k, kl);
+    }
     wr_unlock(st);
 }
 static void cmd_expire(conn_t *c, const char *k, size_t kl, const char *t, size_t tl, int unit_ms, int absolute)
@@ -450,8 +502,13 @@ static void cmd_expire(conn_t *c, const char *k, size_t kl, const char *t, size_
     stripe_t *st = stripe_of(h);
     wr_lock(st);
     int r;
-    if (rel_ms <= 0) r = kv_del(st->kv, k, kl, h); /* a deadline in the past deletes the key */
-    else r = kv_set_expire(st->kv, k, kl, h, now + (uint64_t)rel_ms);
+    if (rel_ms <= 0) { /* a deadline in the past deletes the key */
+        r = kv_del(st->kv, k, kl, h);
+        if (r) log_del(st, k, kl);
+    } else {
+        r = kv_set_expire(st->kv, k, kl, h, now + (uint64_t)rel_ms);
+        if (r) log_expireat(st, k, kl, now + (uint64_t)rel_ms);
+    }
     wr_unlock(st);
     wint(c, ':', r);
 }
@@ -463,6 +520,11 @@ static void cmd_persist(conn_t *c, const char *k, size_t kl)
     kv_val_t v;
     int r = 0;
     if (kv_lookup(st->kv, k, kl, h, &v) && v.expire_ms) r = kv_set_expire(st->kv, k, kl, h, 0);
+    if (r) {
+        const char *a[2] = {"PERSIST", k};
+        size_t l[2] = {7, kl};
+        log_argv(st, 2, a, l);
+    }
     wr_unlock(st);
     wint(c, ':', r);
 }
@@ -529,6 +591,27 @@ static void range_norm(long *start, long *stop, long len)
 }
 
 /* one object command; key = argv[1]; returns after writing exactly one reply */
+static int word_in(uint64_t w, const char *const *names, size_t n)
+{
+    for (size_t i = 0; i < n; i++)
+        if (w == cmdword(names[i], strlen(names[i]))) return 1;
+    return 0;
+}
+static int is_obj_write(uint64_t w)
+{
+    static const char *const names[] = {"lpush", "rpush", "lpop", "rpop", "hset", "hmset", "hdel", "sadd", "srem",
+                                        "zadd", "zincrby", "zrem", "zpopmin"};
+    return word_in(w, names, sizeof names / sizeof *names);
+}
+/* commands a read-only replica refuses (scripts are allowed; their inner writes are refused) */
+static int is_write_cmd(uint64_t w)
+{
+    static const char *const names[] = {"set", "setnx", "setex", "psetex", "getset", "getdel", "incr", "decr",
+                                        "incrby", "decrby", "append", "del", "unlink", "expire", "pexpire",
+                                        "expireat", "pexpireat", "persist", "mset", "flushall", "flushdb", "spop"};
+    return is_obj_write(w) || word_in(w, names, sizeof names / sizeof *names);
+}
+
 static void cmd_obj(conn_t *c, uint64_t w, int argc, char **argv, size_t *argl)
 {
     const char *k = argv[1];
@@ -539,6 +622,8 @@ static void cmd_obj(conn_t *c, uint64_t w, int argc, char **argv, size_t *argl)
     int err;
     obj_t *o;
     long long n;
+    size_t reply_at = c->wlen; /* to tell, after the command, whether it answered with an error */
+    int spopped = 0;           /* SPOP is logged as SREM of the member it removed */
     wr_lock(st);
 /* not WLIT(c, cond ? A : B): sizeof of a conditional is sizeof(char *), which truncated the reply */
 #define FAIL(e)                         \
@@ -665,6 +750,12 @@ static void cmd_obj(conn_t *c, uint64_t w, int argc, char **argv, size_t *argl)
         else {
             str_t *s = set_pop(o);
             wstr(c, s);
+            if (s) {
+                const char *a[3] = {"SREM", k, s->d};
+                size_t l[3] = {4, kl, s->len};
+                log_argv(st, 3, a, l);
+                spopped = 1;
+            }
             free(s);
             obj_drop_if_empty(kv, o, k, kl, h);
         }
@@ -742,6 +833,9 @@ static void cmd_obj(conn_t *c, uint64_t w, int argc, char **argv, size_t *argl)
         }
     }
 #undef FAIL
+    /* log mutating commands that did not answer with an error (they replay deterministically) */
+    if (!spopped && c->wlen > reply_at && c->wb[reply_at] != '-' && is_obj_write(w))
+        log_argv(st, argc, (const char *const *)argv, argl);
     wr_unlock(st);
 }
 
@@ -756,12 +850,24 @@ static int is_obj_cmd(uint64_t w)
     return 0;
 }
 
+/* ---------------------------------------------------------------- v7 hooks */
+static volatile int repl_readonly;      /* this server is a replica: clients may not write */
+static _Thread_local int tl_repl_apply; /* the replica-apply thread / startup replay: writes allowed */
+#include "cluster.h"
+/* EVAL/EVALSHA/SCRIPT (script.h), SAVE/BGSAVE/BGREWRITEAOF/LASTSAVE/ROLE/REPLICAOF/KVPI.* (persist.h) */
+static int ext_cmd(conn_t *c, uint64_t w, int argc, char **argv, size_t *argl);
+
 /* ---------------------------------------------------------------- dispatch */
 static void exec_cmd(conn_t *c, int argc, char **argv, size_t *argl)
 {
     if (argc == 0) return;
     ws->reqs++;
     uint64_t w = cmdword(argv[0], argl[0]);
+    /* v7 gates: read-only replica, cluster slot ownership, then the v7 command families */
+    if (repl_readonly && !tl_repl_apply && is_write_cmd(w))
+        return (void)WLIT(c, "-READONLY You can't write against a read only replica.\r\n");
+    if (cluster_on && cluster_check(c, w, argc, argv, argl)) return;
+    if (ext_cmd(c, w, argc, argv, argl)) return;
     if (w == CW("get") && argc == 2) return do_get(c, argv[1], argl[1], 0, NULL);
     if (w == CW("set") && argc >= 3) return cmd_set(c, argc, argv, argl);
     if (is_obj_cmd(w)) {
@@ -844,6 +950,7 @@ static void exec_cmd(conn_t *c, int argc, char **argv, size_t *argl)
         for (uint32_t i = 0; i < nstripes; i++) {
             wr_lock(&stripes[i]);
             kv_flush(stripes[i].kv);
+            log_flushstripe(&stripes[i]); /* one record per stripe keeps each stripe's log ordered */
             wr_unlock(&stripes[i]);
         }
         WLIT(c, "+OK\r\n");
@@ -910,6 +1017,9 @@ static int exec_batch(conn_t *c)
             bcmd_t *x = &b[n];
             uint64_t w = argc ? cmdword(argv[0], argl[0]) : 0;
             x->kind = (w == CW("get") && argc == 2) ? 1 : (w == CW("set") && argc == 3) ? 2 : 0;
+            /* the fast path skips exec_cmd's gates: send what they would refuse through exec_cmd */
+            if (x->kind == 2 && repl_readonly) x->kind = 0;
+            if (x->kind && cluster_on && !cluster_owns(argv[1], argl[1])) x->kind = 0;
             if (!x->kind) {
                 for (int i = 0; i < n; i++) run_bcmd(c, &b[i]);
                 n = 0;
@@ -930,3 +1040,11 @@ static int exec_batch(conn_t *c)
     }
 }
 #endif
+
+/* ---------------------------------------------------------------- v7 modules (need exec_cmd) */
+#include "persist.h"
+#include "script.h"
+static int ext_cmd(conn_t *c, uint64_t w, int argc, char **argv, size_t *argl)
+{
+    return script_cmd(c, w, argc, argv, argl) || persist_cmd(c, w, argc, argv, argl);
+}

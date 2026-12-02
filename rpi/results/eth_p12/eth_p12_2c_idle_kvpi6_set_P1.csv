@@ -1,0 +1,4 @@
+tag,server,workload,rep,ops,p50_us,p99_us,p999_us,client_cpu_pct,errors,server_cpu_pct,server_us_per_req
+p12_2c_idle,kvpi6,set_P1,1,207642,1438.7,2623.3,3727.1,310,0,144,6.95
+p12_2c_idle,kvpi6,set_P1,2,166731,1671.8,4515.0,22286.1,321,0,119,7.11
+p12_2c_idle,kvpi6,set_P1,3,102116,2459.0,17485.3,39985.5,349,0,91,8.88
